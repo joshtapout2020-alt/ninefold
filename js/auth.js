@@ -67,7 +67,7 @@ var Auth = (function () {
   /* ---- Screens ---- */
   function shell(html) {
     document.body.classList.add('in-game');
-    view.innerHTML = '<div class="welcome stack"><p class="brand__name">Ninefold Pest</p>' + html + '</div>';
+    view.innerHTML = '<div class="welcome stack"><p class="brand__name"><span class="brand__script">Ninefold</span> Pest</p>' + html + '</div>';
   }
   /* Could not reach Supabase at all: no signal, or the free project is paused. Not the person's fault. */
   var OFFLINE = 'The login service is not answering. Check your signal. If other sites work, tell your manager the login service may be paused.';
