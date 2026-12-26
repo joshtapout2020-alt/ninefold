@@ -69,7 +69,7 @@ var VIEWS = {
     var urgent = days !== null && days >= 0 && days < 3
       ? '<div class="gs__note gs__note--call"><b>Test in ' + days + (days === 1 ? ' day.' : ' days.') + '</b> Skip new stops. Work your callbacks.</div>'
       : days !== null && days >= 0 && days <= 7 ? '<div class="gs__note"><b>Test in ' + days + ' days.</b> Time for a mock exam.</div>' : '';
-    view.innerHTML = pagehead("Today's route") + '<div class="home"><div class="home__a stack">' + stateNote() + urgent +
+    view.innerHTML = pagehead("Today's route") + '<div class="home"><div class="home__a stack">' + stateNote() + Tasks.slot() + urgent +
       '<section class="ticket ticket--raised" aria-labelledby="pick"><div class="ticket__head"><span>Your study plan</span><span>' + esc(stateName()) + (isVA() ? ' · ' + (track() === 'commercial' ? 'Commercial' : 'Registered Tech') : '') + '</span></div>' +
       '<div class="formrow"><div class="field"><span class="field__k">Test date</span><span class="field__v">' + (days === null ? 'Not set' : days < 0 ? 'Passed' : days + ' days') + '</span></div>' +
       '<div class="field"><span class="field__k">This week</span><span class="field__v">' + Progress.weekMinutes() + ' min</span></div>' +
@@ -93,6 +93,7 @@ var VIEWS = {
       listRow('#info', 'book', 'Exam info', isVA() ? 'Which test, how to sign up, what it costs' : 'Who to contact in ' + stateName()) +
       listRow('#settings', 'theme', 'Settings', 'State, test date, track, your branch') +
       '</nav>' + disclaimer() + '</div></div>';
+    Tasks.home();
   },
 
   welcome: function () {
@@ -466,7 +467,7 @@ var VIEWS = {
 
   sop: function (id) { SOPs.view(view, id); },
   account: function () { Auth.accountView(); },
-  team: function (id) { Auth.teamView(id); },
+  team: function (id, who) { Auth.teamView(id, who); },
   bug: function (a, b) { Field.bugView(view, a, b); },
   bugs: function () { Field.bugArchive(view); },
   season: function (a, b) { Field.seasonView(view, a, b); },

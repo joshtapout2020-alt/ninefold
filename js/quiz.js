@@ -133,7 +133,7 @@ var Quiz = (function () {
         var t = topics[q.module] || (topics[q.module] = { r: 0, n: 0 }); t.n++; if (good) t.r++;
       });
       var pct = Math.round(right / st.ids.length * 100);
-      var res = { kind: kind, right: right, total: st.ids.length, pct: pct, topics: topics, misses: misses, picks: picks, on: new Date().toISOString().slice(0, 10) };
+      var res = { kind: kind, right: right, total: st.ids.length, pct: pct, topics: topics, misses: misses, picks: picks, at: Date.now(), on: new Date().toISOString().slice(0, 10) };
       var hist = Store.get('mockres', []); hist.unshift(res); Store.set('mockres', hist.slice(0, 10));
       Store.set('mock', null); Callbacks.badge();
       Progress.addTime((Date.now() - st.started) / 1000);

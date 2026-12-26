@@ -45,6 +45,7 @@ var Auth = (function () {
       if (!user || !me) return;
       var s; try { s = summary(); } catch (e) { s = {}; }
       client().from('progress').upsert({ user_id: user.id, data: snapshot(), summary: s, updated_at: new Date().toISOString() }).then(function () {}, function () {});
+      Tasks.check();
     }, 2500);
   }
   /* Every save on the device schedules an upload a moment later. */
@@ -274,26 +275,29 @@ var Auth = (function () {
   var NEW_DAYS = 90;
   function daysIn(p) { return p.created_at ? Math.max(0, Math.floor((Date.now() - new Date(p.created_at).getTime()) / 864e5)) : null; }
   function isNew(p) { var d = daysIn(p); return p.role !== 'manager' && d !== null && d <= NEW_DAYS; }
-  function teamView(id) {
+  function teamView(id, who) {
     if (!isManager()) return go('home', true);
     if (id === 'new') return addView();
+    if (id === 'tasks') return Tasks.listView();
+    if (id === 'assign') return Tasks.assignView(who);
     if (id) return memberView(id);
     view.innerHTML = backLink('#home', 'Home') + pagehead('Team', 'Everyone\'s progress, updated as they study.') + '<div id="team"><p class="muted">Loading...</p></div>';
-    loadTeam().then(function (people) {
+    Promise.all([loadTeam(), Tasks.load(true)]).then(function (got) {
+      var people = got[0]; if (!$('#team')) return;
       var filter = Store.get('teamFilter', 'all');
       var branches = {}; people.forEach(function (p) { if (p.branch) branches[p.branch] = 1; });
       function paint() {
         var list = people.filter(function (p) { return filter === 'all' || (filter === 'new' ? isNew(p) : p.branch === filter); });
         if (filter === 'new') list.sort(function (x, y) { return daysIn(x) - daysIn(y); });
         var active = list.filter(function (p) { return p.active; }).length;
-        $('#team').innerHTML = '<section class="ticket mb3"><div class="ticket__head"><span>Branch codes</span><span>For new sign-ups</span></div>' +
+        $('#team').innerHTML = Tasks.teamRow(people) + '<section class="ticket mb3"><div class="ticket__head"><span>Branch codes</span><span>For new sign-ups</span></div>' +
           '<div id="tcList"><p class="ticket__body muted">Loading...</p></div><div class="ticket__body"><p class="muted small">Give a new employee their branch\'s code. They tap Create an account on the sign-in page, and the code puts them in that branch. Replace a code any time: the old one stops working, and existing logins are not affected.</p><div id="tcFb" aria-live="polite"></div></div></section>' +
           '<a class="btn btn--go btn--wide mb3" href="#team/new">Add employee yourself</a>' +
           '<label class="field__k" for="tmFilter">Show</label><select class="input mb3" id="tmFilter"><option value="all">All branches</option><option value="new"' + (filter === 'new' ? ' selected' : '') + '>New techs (last ' + NEW_DAYS + ' days)</option>' + Object.keys(branches).sort().map(function (b) { return '<option' + (b === filter ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
           '<p class="muted small mb2">' + active + ' active of ' + list.length + '.</p>' +
           '<nav class="list" aria-label="Employees">' + list.map(function (p) {
             var s = (p.progress && p.progress.summary) || {}, r = s.readiness || {}, a = s.answered || {};
-            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), isNew(p) ? 'New, day ' + (daysIn(p) + 1) : '', 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.lessons || 0) + (s.lessons === 1 ? ' lesson' : ' lessons'), (s.stops || 0) + (s.stops === 1 ? ' stop' : ' stops'), 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
+            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), isNew(p) ? 'New, day ' + (daysIn(p) + 1) : '', 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.lessons || 0) + (s.lessons === 1 ? ' lesson' : ' lessons'), (s.stops || 0) + (s.stops === 1 ? ' stop' : ' stops'), Tasks.personLine(p), 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
             return listRow('#team/' + p.id, p.role === 'manager' ? 'exam' : 'home', (p.full_name || p.email) + (p.active ? '' : ' (off)'), line);
           }).join('') + '</nav>' + (list.length ? '' : '<p class="muted mt3">' + (filter === 'new' ? 'No new techs in the last ' + NEW_DAYS + ' days.' : 'Nobody here yet. Add your first employee.') + '</p>');
         $('#tmFilter').addEventListener('change', function (e) { filter = e.target.value; Store.set('teamFilter', filter); paint(); });
@@ -378,7 +382,8 @@ var Auth = (function () {
   }
   function memberView(id) {
     view.innerHTML = backLink('#team', 'Team') + '<div id="mb"><p class="muted">Loading...</p></div>';
-    loadTeam().then(function (people) {
+    Promise.all([loadTeam(), Tasks.load(true)]).then(function (got) {
+      var people = got[0]; if (!$('#mb')) return;
       var p = people.filter(function (x) { return x.id === id; })[0];
       if (!p) { $('#mb').innerHTML = '<p>That person is not on the team.</p>'; return; }
       var s = (p.progress && p.progress.summary) || {}, r = s.readiness || {}, a = s.answered || {};
@@ -389,6 +394,7 @@ var Auth = (function () {
         '<div class="formrow">' + f('Bug of the Month', (s.bugMonths || 0) + ' of 12') + f('Last mock', s.mock ? s.mock.pct + '% on ' + s.mock.on : 'None yet') + f('SOPs reviewed', String(s.sopsReviewed || 0)) + '</div>' +
         '<div class="formrow formrow--end">' + f('Conditions', (s.condRead || 0) + ' of ' + (NF.conditionTopics || []).length + ' topics, ' + (s.condPhotos || 0) + ' of ' + (NF.conditions || []).length + ' photos') + '</div><div class="formrow formrow--end">' + f('Slide lessons', (s.lessons || 0) + ' of ' + (s.lessonsTotal || Lessons.total())) + f('Callbacks due', String(s.callbacksDue || 0)) + f('This week', (s.weekMin || 0) + ' min') + f('Test date', s.testDate || 'Not set') + '</div>' +
         '<div class="ticket__body"><p class="muted small">Readiness shows "--" until they have answered 30 questions on that exam.</p></div></section>' +
+        Tasks.memberSection(p) +
         '<section class="ticket ticket__body stack"><h3>Details</h3>' +
         '<label class="field__k" for="mbState">State</label><select class="input" id="mbState">' + stateOptions(p.state || 'va') + '</select>' +
         '<label class="field__k" for="mbBranch">Branch</label><select class="input" id="mbBranch">' + branchOptions(p.state || 'va', p.branch) + '</select>' +
@@ -420,5 +426,6 @@ var Auth = (function () {
     }, function () { $('#mb').innerHTML = '<p class="gs__note gs__note--call">Could not load this person. Check your connection.</p>'; });
   }
 
-  return { on: on, start: start, isManager: isManager, accountView: accountView, teamView: teamView, me: function () { return me; } };
+  return { on: on, start: start, isManager: isManager, accountView: accountView, teamView: teamView, me: function () { return me; },
+    db: client, loadTeam: loadTeam, branches: function () { return BRANCHES; } };
 })();
