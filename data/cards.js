@@ -112,7 +112,7 @@ NF.examInfo =
   '<tr><th scope="row">Categories</th><td>3A Ornamental (shrubs, trees, flowers) and 3B Turf (lawns). Each is a category exam taken with Commercial Core.</td></tr>' +
   '<tr><th scope="row">Who needs it</th><td>Anyone applying pesticides to lawns or landscape plants for hire, including weed control.</td></tr>' +
   '<tr><th scope="row">Manuals</th><td>Category manuals from Virginia Tech Pesticide Programs. Ask which edition is current.</td></tr>' +
-  '<tr><th scope="row">Not published</th><td>Question count and time limit. The practice mock here is 30 questions.</td></tr>' +
+  '<tr><th scope="row">Not published</th><td>Question count and time limit. The practice mocks here are 15, 30 or 60 questions.</td></tr>' +
   '</tbody></table></section>' +
   '<section class="ticket"><div class="ticket__head"><span>Where to test</span></div><table class="tbl"><tbody>' +
   '<tr><th scope="row">DMV</th><td>Touch-screen at select centers on certain days. No extra fee. Scored as you take it.</td></tr>' +
