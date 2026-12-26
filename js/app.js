@@ -48,6 +48,20 @@ function gaugeCell(exam) {
     gaugeSVG({ value: low ? 0 : v / 100, passAt: pass, read: low ? '--' : v + '%', label: low ? 'Not enough answers yet' : 'Readiness ' + v + ' percent' + (pass ? ', pass line ' + CONFIG.passLine : '') }) +
     '<span class="gaugecell__note">' + esc(Progress.note(exam)) + '</span></a>';
 }
+/* The company video on Home. Only the picture loads at first; the YouTube player loads on tap. */
+var HOME_VIDEO = { id: 'G_eJNrgP7C8', title: 'Inside a Ninefold Pest service', sub: 'Inspect. Protect. Prove.', time: '1:45' };
+function homeVideo() {
+  var v = HOME_VIDEO;
+  return '<section class="ticket vid" aria-labelledby="vidH"><div class="vid__box"><button class="vid__btn" id="homeVid" type="button" aria-label="Play video: ' + esc(v.title) + ', ' + v.time + '">' +
+    '<img src="https://i.ytimg.com/vi/' + v.id + '/maxresdefault.jpg" alt="" loading="lazy" width="1280" height="720"><span class="vid__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="vid__time" aria-hidden="true">' + v.time + '</span></button></div>' +
+    '<div class="vid__cap"><h2 id="vidH">' + esc(v.title) + '</h2><p class="muted small">' + esc(v.sub) + ' <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">Open on YouTube</a></p></div></section>';
+}
+function playVideo() {
+  var f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + HOME_VIDEO.id + '?autoplay=1&rel=0&playsinline=1';
+  f.title = HOME_VIDEO.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+  var b = $('#homeVid'); b.parentNode.replaceChild(f, b); f.focus();
+}
 function resumeTarget() {
   var id = Store.get('last', null), m = id && modById(id);
   if (m && forState(m) && !Stops.get(id).prove) return m;
@@ -77,6 +91,7 @@ var VIEWS = {
       '<div class="ticket__body">' + (mod || '<h2 class="mb3">Every stop stamped.</h2><p class="muted mb3">Now take a mock exam and work your callbacks.</p><a class="btn btn--go btn--wide" href="#mock">Mock exam</a>') + '</div></section>' +
       Field.homeBug() + Field.homeSeason() +
       '<a class="drill" href="#drill" aria-label="Quick drill. 5 questions, 2 minutes."><span><span class="drill__big">Quick drill</span><br><span>5 questions. 2 minutes. Good for between stops.</span></span><span class="drill__go">' + icon('next') + '</span></a>' +
+      homeVideo() +
       '</div><div class="home__b stack">' +
       '<section class="ticket" aria-label="Exam readiness"><div class="ticket__head"><span>Readiness</span><span>' + (statePass() ? 'Red tick = ' + statePass() + '% to pass' : 'No pass line yet') + '</span></div><div class="gauges' + (exams.length === 1 ? ' gauges--one' : exams.length === 3 ? ' gauges--three' : '') + '">' + exams.map(gaugeCell).join('') + '</div></section>' +
       '<section class="ticket"><div class="formrow formrow--end"><div class="field"><span class="field__k">Field training</span><span class="field__v">' + Field.doneThisYear() + ' of 12 months done</span></div></div></section>' +
@@ -94,6 +109,7 @@ var VIEWS = {
       listRow('#settings', 'theme', 'Settings', 'State, test date, track, your branch') +
       '</nav>' + disclaimer() + '</div></div>';
     Tasks.home();
+    $('#homeVid').addEventListener('click', playVideo);
   },
 
   welcome: function () {
