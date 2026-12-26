@@ -279,6 +279,7 @@ var Auth = (function () {
     if (!isManager()) return go('home', true);
     if (id === 'new') return addView();
     if (id === 'tasks') return Tasks.listView();
+    if (id === 'plan' && who) return Tasks.planView(who);
     if (id === 'assign') return Tasks.assignView(who);
     if (id) return memberView(id);
     view.innerHTML = backLink('#home', 'Home') + pagehead('Team', 'Everyone\'s progress, updated as they study.') + '<div id="team"><p class="muted">Loading...</p></div>';

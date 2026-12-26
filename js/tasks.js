@@ -139,18 +139,25 @@ var Tasks = (function () {
     var recent = mine.filter(function (t) { var d = dones[key(t.id, me.id)]; return d && new Date(d.done_at).getTime() > week; });
     var late = open.filter(function (t) { return status(t, me) === 'late'; }).length;
     el.hidden = !open.length && !recent.length; if (el.hidden) return;
-    el.innerHTML = '<div class="ticket__head"><h2 class="tasks__h" id="myTasksH">Your tasks</h2><span>' + (open.length ? open.length + ' open' + (late ? ', ' + late + ' late' : '') : 'All done') + '</span></div>' +
-      '<div class="tasks">' + open.map(function (t) {
-        var href = hrefOf(t), isLate = status(t, me) === 'late';
-        var main = '<span class="task__main"><b>' + esc(t.title) + '</b><small>' + (isLate ? '<span class="tag tag--sample">Late</span> ' : '') + subLine([dueText(t), t.from_name && 'From ' + t.from_name]) + '</small>' + (t.note ? '<span class="task__note">' + esc(t.note) + '</span>' : '') + '</span>';
-        return href ? '<a class="task" href="' + href + '" data-kind="' + t.kind + '" data-target="' + esc(t.target) + '">' + main + icon('chev', 'chev') + '</a>'
-          : '<div class="task">' + main + '<button class="btn btn--sm" type="button" data-done="' + t.id + '">Done</button></div>';
-      }).join('') + '</div>' +
+    /* A long plan would bury the tech. Show what is late or due in the next week, and tuck the rest away. */
+    var ahead = new Date(); ahead.setDate(ahead.getDate() + 7);
+    var lim = iso(ahead), dated = open.filter(function (t) { return t.due; });
+    if (open.length <= 5) lim = '9'; else if (dated.length && dated[0].due > lim) lim = dated[0].due;
+    var soon = open.filter(function (t) { return !t.due || t.due <= lim; }), later = open.filter(function (t) { return t.due && t.due > lim; });
+    el.innerHTML = '<div class="ticket__head"><h2 class="tasks__h" id="myTasksH">Your tasks</h2><span>' + (open.length ? soon.length + (later.length ? ' due soon' : ' open') + (late ? ', ' + late + ' late' : '') : 'All done') + '</span></div>' +
+      '<div class="tasks">' + soon.map(row).join('') + '</div>' +
       (msg ? '<p class="gs__note gs__note--call tasks__msg" role="alert">' + esc(msg) + '</p>' : '') +
+      (later.length ? '<details class="tasks__done"><summary>' + later.length + ' more coming up</summary>' + later.map(row).join('') + '</details>' : '') +
       (recent.length ? '<details class="tasks__done"><summary>' + recent.length + ' finished this week</summary>' + recent.map(function (t) {
         var d = dones[key(t.id, me.id)];
         return '<div class="task"><span class="task__main"><b>' + esc(t.title) + '</b><small>' + subLine(['Done ' + nice(d.done_at), d.detail]) + '</small></span>' + (hrefOf(t) ? '<span class="tag tag--pass">Done</span>' : '<button class="btn btn--sm" type="button" data-undo="' + t.id + '">Undo</button>') + '</div>';
       }).join('') + '</details>' : '');
+    function row(t) {
+        var href = hrefOf(t), isLate = status(t, me) === 'late';
+        var main = '<span class="task__main"><b>' + esc(t.title) + '</b><small>' + (isLate ? '<span class="tag tag--sample">Late</span> ' : '') + subLine([dueText(t), t.from_name && 'From ' + t.from_name]) + '</small>' + (t.note ? '<span class="task__note">' + esc(t.note) + '</span>' : '') + '</span>';
+        return href ? '<a class="task" href="' + href + '" data-kind="' + t.kind + '" data-target="' + esc(t.target) + '">' + main + icon('chev', 'chev') + '</a>'
+          : '<div class="task">' + main + '<button class="btn btn--sm" type="button" data-done="' + t.id + '">Done</button></div>';
+    }
     el.onclick = function (e) {
       var b = e.target.closest ? e.target.closest('[data-done],[data-undo],a.task') : null; if (!b) return;
       if (b.tagName === 'A') {
@@ -184,11 +191,11 @@ var Tasks = (function () {
     var l = forPerson(p).sort(byDue), rank = { late: 0, open: 1, done: 2 };
     l.sort(function (a, b) { return rank[status(a, p)] - rank[status(b, p)]; });
     return '<section class="ticket"><div class="ticket__head"><span>Tasks</span><span>' + (l.length ? tally(l, p).done + ' of ' + l.length + ' done' : '') + '</span></div>' +
-      (err ? '<div class="ticket__body">' + problem() + '</div>' : (l.length ? '<div class="tasks">' + l.map(function (t) {
+      (err ? '<div class="ticket__body">' + problem() + '</div>' : (l.length ? '<div class="tasks">' + l.map(function (t, i) {
         var d = dones[key(t.id, p.id)];
-        return '<div class="task"><span class="task__main"><b>' + esc(t.title) + '</b><small>' + subLine(d ? ['Done ' + nice(d.done_at), d.detail] : [dueText(t) || 'No due date', t.assign_to ? '' : t.branch || 'Everyone']) + '</small></span>' + tag(status(t, p)) + '</div>';
-      }).join('') + '</div>' : '<div class="ticket__body"><p class="muted">No tasks yet.</p></div>') +
-      (p.active ? '<div class="ticket__body"><a class="btn btn--wide" href="#team/assign/' + p.id + '">Assign a task</a></div>' : '')) + '</section>';
+        return '<div class="task"><span class="task__main"><b>' + esc(t.title) + '</b><small>' + subLine(d ? ['Done ' + nice(d.done_at), d.detail] : [dueText(t) || 'No due date', t.assign_to ? '' : t.branch || 'Everyone']) + '</small></span>' + tag(status(t, p)) + '</div>' + (i === 5 && l.length > 7 ? '<details class="tasks__done"><summary>Show all ' + l.length + '</summary>' : '');
+      }).join('') + (l.length > 7 ? '</details>' : '') + '</div>' : '<div class="ticket__body"><p class="muted">No tasks yet.</p></div>') +
+      (p.active ? '<div class="ticket__body"><a class="btn btn--wide" href="#team/assign/' + p.id + '">Assign a task</a>' + (NF.techPlan && p.role !== 'manager' ? '<a class="btn btn--wide mt2" href="#team/plan/' + p.id + '">Start the new-tech plan</a>' : '') + '</div>' : '')) + '</section>';
   }
 
   /* ---- Manager: every task ---- */
@@ -204,7 +211,12 @@ var Tasks = (function () {
   function paintList(people, openId) {
     var el = $('#tk'); if (!el) return;
     if (err) { el.innerHTML = problem(); return; }
-    var rows = tasks.map(function (t) {
+    /* Someone on a plan has dozens of tasks. Fold those into one card for the person. */
+    var own = {}, packs = people.filter(function (p) {
+      var l = tasks.filter(function (t) { return t.assign_to === p.id; });
+      return p.active && l.length > 5 && (own[p.id] = l);
+    });
+    var rows = tasks.filter(function (t) { return !own[t.assign_to]; }).map(function (t) {
       var ps = people.filter(function (p) { return p.active && appliesTo(t, p); }), n = { done: 0, late: 0, open: 0 };
       ps.forEach(function (p) { n[status(t, p)]++; });
       return { t: t, ps: ps, n: n, over: ps.length > 0 && n.done === ps.length };
@@ -221,19 +233,29 @@ var Tasks = (function () {
         }).join('') : '<p class="muted">Nobody has this task right now.</p>') +
         '<button class="btn btn--sm mt3" type="button" data-rm="' + t.id + '">Remove task</button></div></details>';
     }
+    function pack(p) {
+      var l = own[p.id].slice().sort(byDue), n = tally(l, p), left = n.open + n.late, next = l.filter(function (t) { return !dones[key(t.id, p.id)]; })[0];
+      return '<details class="tcard"' + (openId === p.id ? ' open' : '') + '><summary><span class="task__main"><b>' + esc(p.full_name || p.email) + '</b><small>' + subLine([plural(l.length, 'task'), next ? 'Next: ' + next.title : 'All finished']) + '</small></span><span class="tag' + (n.late ? ' tag--sample' : left ? '' : ' tag--pass') + '">' + (n.late ? n.late + ' late' : n.done + ' of ' + l.length + ' done') + '</span>' + icon('chev', 'chev') + '</summary><div class="tcard__body">' +
+        l.map(function (t) {
+          var d = dones[key(t.id, p.id)];
+          return '<div class="tcard__p"><span class="task__main"><b>' + esc(t.title) + '</b><small>' + subLine(d ? ['Done ' + nice(d.done_at), d.detail] : [dueText(t) || 'No due date']) + '</small></span><span class="tcard__r">' + tag(status(t, p)) + (d ? '' : '<button class="btn btn--sm" type="button" data-rm="' + t.id + '" data-in="' + p.id + '" aria-label="Remove ' + esc(t.title) + '">Remove</button>') + '</span></div>';
+        }).join('') + (left ? '<button class="btn btn--sm mt3" type="button" data-rmall="' + p.id + '">Remove all ' + left + ' unfinished</button>' : '') + '</div></details>';
+    }
+    var packOpen = packs.filter(function (p) { return tally(own[p.id], p).done < own[p.id].length; }), packOver = packs.filter(function (p) { return packOpen.indexOf(p) < 0; });
     var open = rows.filter(function (r) { return !r.over; }), over = rows.filter(function (r) { return r.over; });
     el.innerHTML = (flash ? '<p class="gs__note gs__note--good mb3" role="status">' + esc(flash) + '</p>' : '') + '<a class="btn btn--go btn--wide mb4" href="#team/assign">Assign a task</a><div id="tkFb" aria-live="polite"></div>' +
-      (open.length ? '<h2 class="sectitle">To do</h2><div class="tcards">' + open.map(card).join('') + '</div>' : '<p class="muted">' + (rows.length ? 'Nothing open. Everyone is caught up.' : 'No tasks yet. Assign the first one.') + '</p>') +
-      (over.length ? '<h2 class="sectitle mt5">Finished</h2><div class="tcards">' + over.map(card).join('') + '</div>' : '');
+      (open.length || packOpen.length ? '<h2 class="sectitle">To do</h2><div class="tcards">' + packOpen.map(pack).join('') + open.map(card).join('') + '</div>' : '<p class="muted">' + (tasks.length ? 'Nothing open. Everyone is caught up.' : 'No tasks yet. Assign the first one.') + '</p>') +
+      (over.length || packOver.length ? '<h2 class="sectitle mt5">Finished</h2><div class="tcards">' + packOver.map(pack).join('') + over.map(card).join('') + '</div>' : '');
     flash = '';
     el.onclick = function (e) {
-      var b = e.target.closest ? e.target.closest('[data-rm]') : null; if (!b) return;
-      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to remove it for everyone'; return; }
-      var id = b.getAttribute('data-rm'); b.disabled = true;
+      var b = e.target.closest ? e.target.closest('[data-rm],[data-rmall]') : null; if (!b) return;
+      var inId = b.getAttribute('data-in') || b.getAttribute('data-rmall'), whole = b.hasAttribute('data-rmall');
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = whole ? 'Tap again to remove them all' : inId ? 'Sure?' : 'Tap again to remove it for everyone'; return; }
+      var ids = whole ? own[inId].filter(function (t) { return !dones[key(t.id, inId)]; }).map(function (t) { return t.id; }) : [b.getAttribute('data-rm')]; b.disabled = true;
       function bad() { b.disabled = false; $('#tkFb').innerHTML = '<p class="gs__note gs__note--call mb3">That did not save. Check your connection and try again.</p>'; }
-      db().from('tasks').delete().eq('id', id).then(function (r) {
+      db().from('tasks').delete().in('id', ids).then(function (r) {
         if (r.error) return bad();
-        tasks = tasks.filter(function (t) { return t.id !== id; }); flash = 'Task removed.'; paintList(people);
+        tasks = tasks.filter(function (t) { return ids.indexOf(t.id) < 0; }); flash = ids.length === 1 ? 'Task removed.' : ids.length + ' tasks removed.'; paintList(people, inId);
       }, bad);
     };
   }
@@ -314,5 +336,75 @@ var Tasks = (function () {
     }, function () { if ($('#tk')) $('#tk').innerHTML = '<p class="gs__note gs__note--call">Could not load the team. Check your connection and try again.</p>'; });
   }
 
-  return { load: load, check: check, slot: slot, home: home, teamRow: teamRow, personLine: personLine, memberSection: memberSection, listView: listView, assignView: assignView };
+  /* ---- Manager: start the new-tech plan. The plan itself is in data/newtech-plan.js. ---- */
+  function planName(kind, target) {
+    var x = kind === 'stop' || kind === 'lesson' ? modById(target.split('/')[1]) : null;
+    if (kind === 'custom' || kind === 'mgr') return target;
+    var s = x ? x.title : kind === 'bug' ? MONTHS_LONG[parseInt(target, 10) - 1] : kind === 'mock' ? (target === 'rt' ? 'RT exam (Virginia)' : CONFIG.mock[target].title) : kind === 'season' ? cap(target) : (find(kind === 'sop' ? NF.sops : NF.conditionTopics, target) || {}).t;
+    return s ? PREFIX[kind] + s : '';
+  }
+  /* Week 1 ends on the first Friday at least three days after the start. Each later week ends a week after that. */
+  function weekEnds(start, n) {
+    var d = new Date(start + 'T12:00:00'), out = []; d.setDate(d.getDate() + 3);
+    while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
+    for (var i = 0; i < n; i++) { out.push(iso(d)); d.setDate(d.getDate() + 7); }
+    return out;
+  }
+  function planRows(p, start) {
+    var W = NF.techPlan.weeks, ends = weekEnds(start, W.length), me = Auth.me(), out = [];
+    W.forEach(function (w, i) {
+      w.items.forEach(function (it) {
+        var kind = it[0], x = it[2] || {}, target = kind === 'bug' ? ends[i].slice(5, 7) : it[1], title = planName(kind, target); if (!title) return;
+        title = title.replace('{name}', p.full_name || p.email) + (x.min ? ', ' + x.min + '% or better' : '');
+        var typed = kind === 'custom' || kind === 'mgr', to = kind === 'mgr' ? me.id : p.id;
+        out.push({ week: i, mgr: kind === 'mgr', had: tasks.some(function (t) { return t.assign_to === to && t.title === title.slice(0, 200); }),
+          row: { kind: typed ? 'custom' : kind, target: typed ? '' : target, title: title.slice(0, 200), note: x.note || '', due: ends[i], min_score: x.min || null, assign_to: to, branch: null, from_name: me.full_name || '' } });
+      });
+    });
+    return out;
+  }
+  function planView(id) {
+    view.innerHTML = backLink('#team/' + id, 'Back') + pagehead('New-tech plan', NF.techPlan.weeks.length + ' weeks, from the first day to ready for the RT exam.') + '<div id="tk"><p class="muted">Loading...</p></div>';
+    Promise.all([Auth.loadTeam(), load(true)]).then(function (r) {
+      var el = $('#tk'), p = find(r[0], id); if (!el) return;
+      if (err) { el.innerHTML = problem(); return; }
+      if (!p || !p.active || p.role === 'manager') { el.innerHTML = '<p>This plan is for techs with an active login.</p>'; return; }
+      if ((p.state || 'va') !== NF.techPlan.state) { el.innerHTML = '<p class="gs__note gs__note--call">This plan is built around the Virginia RT exam, so it is only for Virginia techs right now. ' + esc((STATES[p.state] || {}).name || 'Their state') + ' has different exam rules. You can still assign tasks one at a time.</p><a class="btn btn--wide mt3" href="#team/assign/' + p.id + '">Assign a task</a>'; return; }
+      var mon = new Date(), rows = []; while (mon.getDay() !== 1) mon.setDate(mon.getDate() + 1);
+      el.innerHTML = '<form id="plForm" novalidate><section class="ticket ticket__body stack mb3"><p class="lead">For <b>' + esc(p.full_name || p.email) + '</b></p><label class="field__k" for="plStart">First day</label><input class="input" id="plStart" type="date" value="' + iso(mon) + '"><p class="muted small">Each week\'s tasks are due that Friday. Untick anything they don\'t need. You can add or remove tasks later.</p></section><div class="tcards" id="plWeeks"></div><div id="tkFb" class="mt3" aria-live="polite"></div><button class="btn btn--go btn--wide mt3" id="plGo" type="submit"></button></form>';
+      function say(t) { $('#tkFb').innerHTML = t ? '<p class="gs__note gs__note--call">' + esc(t) + '</p>' : ''; }
+      function picked() { return $$('#plWeeks input').filter(function (c) { return c.checked && !c.disabled; }).map(function (c) { return rows[+c.value].row; }); }
+      function count() { var n = picked().length; $('#plGo').textContent = n ? 'Assign ' + plural(n, 'task') : 'Nothing to assign'; $('#plGo').disabled = !n; }
+      function paint() {
+        var s = $('#plStart').value, off = {}; say('');
+        $$('#plWeeks input').forEach(function (c) { if (!c.checked && !c.disabled) off[c.value] = 1; });
+        if (!s) { $('#plWeeks').innerHTML = ''; rows = []; count(); say('Pick their first day.'); return; }
+        rows = planRows(p, s);
+        $('#plWeeks').innerHTML = NF.techPlan.weeks.map(function (w, i) {
+          var mine = rows.filter(function (x) { return x.week === i; });
+          return '<fieldset class="tcard plweek"><legend class="vh">Week ' + (i + 1) + '</legend><div class="plweek__h"><b>Week ' + (i + 1) + ': ' + esc(w.t) + '</b><small>' + (mine[0] ? 'Due ' + nice(mine[0].row.due) : '') + '</small></div>' + mine.map(function (x) {
+            var n = rows.indexOf(x);
+            return '<label class="checkrow"><input type="checkbox" value="' + n + '"' + (x.had ? ' disabled' : off[n] ? '' : ' checked') + '><span>' + esc(x.row.title) + (x.mgr ? ' <span class="tag">For you</span>' : '') + (x.had ? ' <span class="tag">Already assigned</span>' : '') + '</span></label>';
+          }).join('') + '</fieldset>';
+        }).join('');
+        count();
+      }
+      $('#plStart').addEventListener('change', paint); $('#plWeeks').addEventListener('change', count); paint();
+      $('#plForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var list = picked(); if (!list.length) return;
+        if (list.some(function (x) { return x.due < todayISO(); })) return say('Some of these would already be late. Pick a later first day, or untick the weeks they finished.');
+        var b = $('#plGo'); b.disabled = true; b.textContent = 'Assigning...';
+        function bad() { count(); say('That did not save, so nothing was assigned. Check your connection and try again.'); }
+        db().from('tasks').insert(list).then(function (x) {
+          if (x.error) return bad();
+          flash = plural(list.length, 'task') + ' assigned. ' + (p.full_name || p.email) + ' will see the first ones on Home.';
+          try { location.hash = 'team/tasks'; } catch (z) {}
+          go('team/tasks');
+        }, bad);
+      });
+    }, function () { if ($('#tk')) $('#tk').innerHTML = '<p class="gs__note gs__note--call">Could not load the team. Check your connection and try again.</p>'; });
+  }
+
+  return { planView: planView, load: load, check: check, slot: slot, home: home, teamRow: teamRow, personLine: personLine, memberSection: memberSection, listView: listView, assignView: assignView };
 })();
