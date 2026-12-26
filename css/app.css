@@ -667,3 +667,13 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .lp-x { stroke: var(--red); stroke-width: 2.5; } .lp-weed, .lp-grass { stroke: var(--pass); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; } .lp-grass { stroke-width: 2; }
 .lp-wood ~ .lp-hole { fill: #120d09; stroke: var(--call); stroke-width: 1; }
 .ticket > .formrow--end:last-child { padding-bottom: var(--s3); }
+
+/* Script wordmark. The font has one weight, so never let the browser fake a bold. */
+.topbar { min-height: 64px; }
+.brand { align-items: baseline; padding-block: 6px 4px; min-height: 0; column-gap: 10px; row-gap: 0; }
+.brand__name { display: inline-flex; align-items: baseline; gap: 8px; }
+.brand__script { font-family: "Yellowtail", "Brush Script MT", cursive; font-weight: 400; font-stretch: 100%; font-size: 2.5rem; line-height: 1.1; text-transform: none; letter-spacing: 0; padding-right: 2px; }
+.welcome .brand__script { font-size: 3.25rem; }
+.welcome .brand__name { margin-bottom: var(--s3); }
+@media (max-width: 359px) { .brand__script { font-size: 2.25rem; } .brand__sub { display: none; } }
+@media (min-width: 900px) { .topbar { min-height: 80px; } .nav { height: calc(100vh - 82px); } .brand__script { font-size: 3.5rem; } .welcome .brand__script { font-size: 4rem; } }
