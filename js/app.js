@@ -7,6 +7,13 @@ function backLink(href, label) { return '<a class="backlink" href="' + href + '"
 function listRow(href, ic, title, sub, tail) {
   return '<a href="' + href + '">' + icon(ic) + '<span><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' + (tail || icon('chev', 'chev')) + '</a>';
 }
+/* The steps of a stop. Learn shows only where a stop has slides. */
+function phaseTabs(m, now) {
+  return '<div class="phase" role="group" aria-label="Phases">' + (Lessons.has(m.id) ? ['learn'] : []).concat(['inspect', 'protect', 'prove']).map(function (p) {
+    var href = p === 'learn' ? '#learn/' + m.exam + '/' + m.id : '#stop/' + m.exam + '/' + m.id + '/' + p;
+    return '<a href="' + href + '" class="' + (p === now ? 'is-now' : '') + '"' + (p === now ? ' aria-current="step"' : '') + '>' + cap(p) + '</a>';
+  }).join('') + '</div>';
+}
 function track() { return Store.get('track', null); }
 /* Outside Virginia there is no researched exam track yet, so everyone sees Core and WDO. */
 /* Lawn & Ornamental is its own test, on for everyone unless they turn it off in Settings. */
@@ -125,7 +132,7 @@ var VIEWS = {
 
   study: function (tab) {
     STUDY_TAB = tab || STUDY_TAB || 'core';
-    view.innerHTML = pagehead('Study', 'Every stop runs like a service visit. Inspect the facts. Protect with practice. Prove it on a short check.') + stateNote() +
+    view.innerHTML = pagehead('Study', 'Core stops start with slides: learn it first. Then inspect the facts, protect with practice, and prove it on a short check.') + stateNote() +
       '<div class="seg seg--6" role="group" aria-label="Section">' + [['core', 'Core'], ['wdo', isVA() ? 'WDO 7B' : 'WDO'], ['lawn', 'Lawn & Orn.'], ['cond', 'Conditions'], ['field', 'Field'], ['sops', 'SOPs']].map(function (t) {
         return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (t[0] === STUDY_TAB) + '">' + t[1] + '</button>';
       }).join('') + '</div><div id="stops"></div>';
@@ -154,10 +161,11 @@ var VIEWS = {
   stop: function (exam, id, phase) {
     var m = modById(id); if (!m || !forState(m)) return go('study', true);
     STUDY_TAB = exam; Store.set('last', id);
+    /* A stop nobody has started opens on its slides: teach first, then ask. */
+    var at = Stops.get(id);
+    if (!phase && Lessons.has(id) && !Lessons.done(id) && !at.inspect && !at.card) return Lessons.view(view, exam, id);
     phase = phase || Stops.phase(id);
-    var tabs = '<div class="phase" role="group" aria-label="Phases">' + ['inspect', 'protect', 'prove'].map(function (p) {
-      return '<a href="#stop/' + exam + '/' + id + '/' + p + '" class="' + (p === phase ? 'is-now' : '') + '"' + (p === phase ? ' aria-current="step"' : '') + '>' + cap(p) + '</a>';
-    }).join('') + '</div>';
+    var tabs = phaseTabs(m, phase);
     var head = backLink('#study/' + exam, 'All stops') + '<div class="pagehead"><h1>' + esc(m.title) + '</h1><p>' + esc(m.goal) + '</p></div>' + tabs + '<div id="ph"></div>';
     view.innerHTML = head;
     var ph = $('#ph');
@@ -462,7 +470,8 @@ var VIEWS = {
   bugs: function () { Field.bugArchive(view); },
   season: function (a, b) { Field.seasonView(view, a, b); },
   calendar: function () { Field.calendarView(view); },
-  cond: function (a, b) { Conditions.route(view, a, b); }
+  cond: function (a, b) { Conditions.route(view, a, b); },
+  learn: function (exam, id, mode) { Lessons.view(view, exam, id, mode); }
 };
 
 /* The RT mock is a Virginia exam. Other states only get general practice sets. */
@@ -506,12 +515,12 @@ function render(force) {
 function go(route, force) {
   if (route === ROUTE && !force) return;
   ROUTE = route;
-  Quiz.stop();
+  Quiz.stop(); Lessons.stop();
   if (ACTIVE_GAME) { ACTIVE_GAME.unmount(); ACTIVE_GAME = null; }
   document.body.classList.remove('in-game');
   var parts = route.split('/'), fn = VIEWS[parts[0]] || VIEWS.home;
   fn(parts[1], parts[2], parts[3]);
-  var active = { game: 'games', stop: 'study', bug: 'study', bugs: 'study', season: 'study', calendar: 'study', calls: 'study', sop: 'study', cond: 'study', team: 'home', account: 'home' }[parts[0]] || parts[0];
+  var active = { game: 'games', stop: 'study', bug: 'study', bugs: 'study', season: 'study', calendar: 'study', calls: 'study', sop: 'study', cond: 'study', learn: 'study', team: 'home', account: 'home' }[parts[0]] || parts[0];
   $$('.nav a').forEach(function (a) {
     if (a.getAttribute('href') === '#' + active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });

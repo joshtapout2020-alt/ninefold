@@ -227,9 +227,10 @@ var Stops = {
   phase: function (id) { var s = Stops.get(id); return !s.inspect ? 'inspect' : !s.protect ? 'protect' : 'prove'; },
   doneCount: function (exam) { return modsFor(exam).filter(function (m) { return Stops.get(m.id).prove; }).length; },
   pips: function (id) {
-    var s = Stops.get(id), now = s.prove ? '' : Stops.phase(id);
-    return '<span class="pips">' + [['inspect', 'Inspect'], ['protect', 'Protect'], ['prove', 'Prove']].map(function (p) {
-      var c = s[p[0]] ? ' is-done' : now === p[0] ? ' is-now' : '';
+    var s = Stops.get(id), slides = Lessons.has(id), learned = slides && Lessons.done(id);
+    var now = s.prove ? '' : slides && !learned && !s.inspect && !s.card ? 'learn' : Stops.phase(id);
+    return '<span class="pips' + (slides ? ' pips--4' : '') + '">' + (slides ? [['learn', 'Learn']] : []).concat([['inspect', 'Inspect'], ['protect', 'Protect'], ['prove', 'Prove']]).map(function (p) {
+      var c = (p[0] === 'learn' ? learned : s[p[0]]) ? ' is-done' : now === p[0] ? ' is-now' : '';
       return '<span class="pip' + c + '">' + p[1] + '</span>';
     }).join('') + '</span>';
   }

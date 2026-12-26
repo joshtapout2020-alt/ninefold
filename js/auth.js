@@ -32,6 +32,7 @@ var Auth = (function () {
     s.sopsReviewed = Object.keys(Store.get('sopread', {})).length;
     s.condRead = Object.keys(Store.get('condRead', {})).length;
     s.condPhotos = Conditions.doneCount();
+    s.lessons = Lessons.doneCount(); s.lessonsTotal = Lessons.total();
     s.weekMin = Progress.weekMinutes();
     s.testDate = Store.get('testDate', '');
     return s;
@@ -287,7 +288,7 @@ var Auth = (function () {
           '<p class="muted small mb2">' + active + ' active of ' + list.length + '.</p>' +
           '<nav class="list" aria-label="Employees">' + list.map(function (p) {
             var s = (p.progress && p.progress.summary) || {}, r = s.readiness || {}, a = s.answered || {};
-            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), isNew(p) ? 'New, day ' + (daysIn(p) + 1) : '', 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.stops || 0) + ' stops', 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
+            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), isNew(p) ? 'New, day ' + (daysIn(p) + 1) : '', 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.lessons || 0) + (s.lessons === 1 ? ' lesson' : ' lessons'), (s.stops || 0) + (s.stops === 1 ? ' stop' : ' stops'), 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
             return listRow('#team/' + p.id, p.role === 'manager' ? 'exam' : 'home', (p.full_name || p.email) + (p.active ? '' : ' (off)'), line);
           }).join('') + '</nav>' + (list.length ? '' : '<p class="muted mt3">' + (filter === 'new' ? 'No new techs in the last ' + NEW_DAYS + ' days.' : 'Nobody here yet. Add your first employee.') + '</p>');
         $('#tmFilter').addEventListener('change', function (e) { filter = e.target.value; Store.set('teamFilter', filter); paint(); });
@@ -381,7 +382,7 @@ var Auth = (function () {
         '<section class="ticket"><div class="ticket__head"><span>Progress</span><span>Updated ' + esc(ago(p.progress && p.progress.updated_at)) + '</span></div>' +
         '<div class="formrow">' + f('Core readiness', pct(r.core || 0, a.core || 0)) + f('WDO readiness', pct(r.wdo || 0, a.wdo || 0)) + f('Lawn readiness', pct(r.lawn || 0, a.lawn || 0)) + f('Stops stamped', (s.stops || 0) + ' of ' + (s.stopsTotal || 0)) + '</div>' +
         '<div class="formrow">' + f('Bug of the Month', (s.bugMonths || 0) + ' of 12') + f('Last mock', s.mock ? s.mock.pct + '% on ' + s.mock.on : 'None yet') + f('SOPs reviewed', String(s.sopsReviewed || 0)) + '</div>' +
-        '<div class="formrow formrow--end">' + f('Conditions', (s.condRead || 0) + ' of ' + (NF.conditionTopics || []).length + ' topics, ' + (s.condPhotos || 0) + ' of ' + (NF.conditions || []).length + ' photos') + '</div><div class="formrow formrow--end">' + f('Callbacks due', String(s.callbacksDue || 0)) + f('This week', (s.weekMin || 0) + ' min') + f('Test date', s.testDate || 'Not set') + '</div>' +
+        '<div class="formrow formrow--end">' + f('Conditions', (s.condRead || 0) + ' of ' + (NF.conditionTopics || []).length + ' topics, ' + (s.condPhotos || 0) + ' of ' + (NF.conditions || []).length + ' photos') + '</div><div class="formrow formrow--end">' + f('Slide lessons', (s.lessons || 0) + ' of ' + (s.lessonsTotal || Lessons.total())) + f('Callbacks due', String(s.callbacksDue || 0)) + f('This week', (s.weekMin || 0) + ' min') + f('Test date', s.testDate || 'Not set') + '</div>' +
         '<div class="ticket__body"><p class="muted small">Readiness shows "--" until they have answered 30 questions on that exam.</p></div></section>' +
         '<section class="ticket ticket__body stack"><h3>Details</h3>' +
         '<label class="field__k" for="mbState">State</label><select class="input" id="mbState">' + stateOptions(p.state || 'va') + '</select>' +
