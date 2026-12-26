@@ -677,3 +677,25 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .welcome .brand__name { margin-bottom: var(--s3); }
 @media (max-width: 359px) { .brand__script { font-size: 2.25rem; } .brand__sub { display: none; } }
 @media (min-width: 900px) { .topbar { min-height: 80px; } .nav { height: calc(100vh - 82px); } .brand__script { font-size: 3.5rem; } .welcome .brand__script { font-size: 4rem; } }
+
+/* ---- Tasks: Your tasks on Home, and the manager's task pages ---- */
+.tasks__h { font-size: inherit; line-height: inherit; color: var(--ink); }
+.tasks { padding: var(--s2) 0 0; }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: center; min-height: 60px; padding: var(--s3) var(--s4); color: inherit; text-decoration: none; }
+.task + .task { border-top: 1.5px solid var(--rule-soft); }
+.task .chev { width: 20px; height: 20px; }
+.task__main { min-width: 0; overflow-wrap: anywhere; }
+.task__main b { display: block; font-weight: 700; line-height: 1.25; }
+.task__main small { display: block; margin-top: 4px; font-size: var(--t-small); color: var(--ink-2); line-height: 1.35; }
+.task__note { display: block; margin-top: 4px; font-size: var(--t-small); line-height: 1.35; }
+.tasks__msg { margin: var(--s3) var(--s4); }
+.tasks__done { border-top: 1.5px solid var(--rule-soft); }
+.tasks__done summary { padding: var(--s3) var(--s4); min-height: 44px; font-size: var(--t-small); color: var(--ink-2); cursor: pointer; }
+.tcards { display: grid; gap: var(--s3); }
+.tcard { background: var(--ticket); border: 1.5px solid var(--rule-soft); border-radius: 10px; }
+.tcard summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s3); align-items: center; min-height: 60px; padding: var(--s3) var(--s4); cursor: pointer; list-style: none; }
+.tcard summary::-webkit-details-marker { display: none; }
+.tcard summary .chev { width: 20px; height: 20px; transform: rotate(90deg); }
+.tcard[open] summary .chev { transform: rotate(-90deg); }
+.tcard__body { padding: 0 var(--s4) var(--s4); }
+.tcard__p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2) var(--s3); min-height: 44px; padding: var(--s2) 0; border-top: 1.5px solid var(--rule-soft); }
