@@ -66,6 +66,11 @@ var Auth = (function () {
     document.body.classList.add('in-game');
     view.innerHTML = '<div class="welcome stack"><p class="brand__name">Ninefold Pest</p>' + html + '</div>';
   }
+  /* Could not reach Supabase at all: no signal, or the free project is paused. Not the person's fault. */
+  var OFFLINE = 'The login service is not answering. Check your signal. If other sites work, tell your manager the login service may be paused.';
+  function unreachable(err) {
+    return !!err && (err.name === 'AuthRetryableFetchError' || err.status === 0 || err.status >= 500 || /failed to fetch|networkerror|load failed|fetch failed/i.test(err.message || ''));
+  }
   function loginView(done, msg, good) {
     shell('<h1>Sign in</h1><p class="lead">Use your email and password. New here? Create an account with your branch code.</p>' +
       (msg ? '<div class="gs__note ' + (good ? 'gs__note--good' : 'gs__note--call') + '" role="alert">' + esc(msg) + '</div>' : '') +
@@ -85,7 +90,7 @@ var Auth = (function () {
         if (r.error) {
           $('#loginGo').disabled = false; $('#loginGo').textContent = 'Sign in';
           /* Supabase reports a turned-off login as banned. */
-          $('#loginFb').innerHTML = '<p class="gs__note gs__note--call">' + (/banned/i.test(r.error.message) ? 'Your access is turned off. Ask your manager.' : 'That email and password did not match. Check both and try again.') + '</p>';
+          $('#loginFb').innerHTML = '<p class="gs__note gs__note--call">' + (unreachable(r.error) ? OFFLINE : /banned/i.test(r.error.message) ? 'Your access is turned off. Ask your manager.' : 'That email and password did not match. Check both and try again.') + '</p>';
           return;
         }
         afterSignIn(r.data.user, done);
@@ -94,7 +99,8 @@ var Auth = (function () {
     $('#loginForgot').addEventListener('click', function () {
       var em = $('#loginEmail').value.trim();
       if (!em) { $('#loginFb').innerHTML = '<p class="gs__note gs__note--call">Type your email above first, then tap Forgot password.</p>'; return; }
-      client().auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0] }).then(function () {
+      client().auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0] }).then(function (r) {
+        if (r && unreachable(r.error)) { $('#loginFb').innerHTML = '<p class="gs__note gs__note--call">' + OFFLINE + '</p>'; return; }
         $('#loginFb').innerHTML = '<p class="gs__note gs__note--good">If that email has a login, a reset link is on its way. Check your inbox.</p>';
       });
     });
@@ -124,8 +130,10 @@ var Auth = (function () {
         $('#suGo').disabled = false; $('#suGo').textContent = 'Create account';
         if (r.error) {
           var m = r.error.message || '';
+          /* A refused branch code also arrives as a 500, so check for it before "unreachable". */
           if (/database error|team code/i.test(m)) return say('That branch code is not right. Check it with your manager.');
           if (/already registered|already exists/i.test(m)) return say('That email already has a login. Go back and sign in, or use Forgot password.');
+          if (unreachable(r.error)) return say(OFFLINE);
           if (/password/i.test(m)) return say(esc(m));
           return say('Could not create the account: ' + esc(m));
         }
@@ -158,16 +166,21 @@ var Auth = (function () {
     user = u;
     client().from('profiles').select('*').eq('id', u.id).single().then(function (r) {
       me = r.data;
+      /* PGRST116 means "no such row". Any other error means we could not ask, so keep the session. */
+      if (r.error && r.error.code !== 'PGRST116') { user = null; return loginView(done, OFFLINE); }
       if (!me || !me.active) {
         client().auth.signOut();
         return loginView(done, !me ? 'This login is not set up yet. Ask your manager to add you.' : 'Your access is turned off. Ask your manager.');
       }
       return client().from('progress').select('data').eq('user_id', u.id).maybeSingle().then(function (p) {
+        /* Never go on without the saved progress: the next upload would replace it with this device's copy. */
+        if (p.error) { user = null; loginView(done, OFFLINE); return false; }
         if (p.data && p.data.data && Object.keys(p.data.data).length) restore(p.data.data);
         if (me.state && !Store.get('state', null)) Store.set('state', me.state);
         if (me.full_name && !Store.get('name', '')) Store.set('name', me.full_name);
         return loadContent();
-      }).then(function () {
+      }).then(function (ok) {
+        if (ok === false) return;
         document.body.classList.remove('in-game');
         decorate(); done(); push();
       });
@@ -251,6 +264,10 @@ var Auth = (function () {
       return (rs[0].data || []).map(function (p) { p.progress = prog[p.id] || null; return p; });
     });
   }
+  /* New techs: employees whose login was made in the last 90 days, newest first. */
+  var NEW_DAYS = 90;
+  function daysIn(p) { return p.created_at ? Math.max(0, Math.floor((Date.now() - new Date(p.created_at).getTime()) / 864e5)) : null; }
+  function isNew(p) { var d = daysIn(p); return p.role !== 'manager' && d !== null && d <= NEW_DAYS; }
   function teamView(id) {
     if (!isManager()) return go('home', true);
     if (id === 'new') return addView();
@@ -260,18 +277,19 @@ var Auth = (function () {
       var filter = Store.get('teamFilter', 'all');
       var branches = {}; people.forEach(function (p) { if (p.branch) branches[p.branch] = 1; });
       function paint() {
-        var list = people.filter(function (p) { return filter === 'all' || p.branch === filter; });
+        var list = people.filter(function (p) { return filter === 'all' || (filter === 'new' ? isNew(p) : p.branch === filter); });
+        if (filter === 'new') list.sort(function (x, y) { return daysIn(x) - daysIn(y); });
         var active = list.filter(function (p) { return p.active; }).length;
         $('#team').innerHTML = '<section class="ticket mb3"><div class="ticket__head"><span>Branch codes</span><span>For new sign-ups</span></div>' +
           '<div id="tcList"><p class="ticket__body muted">Loading...</p></div><div class="ticket__body"><p class="muted small">Give a new employee their branch\'s code. They tap Create an account on the sign-in page, and the code puts them in that branch. Replace a code any time: the old one stops working, and existing logins are not affected.</p><div id="tcFb" aria-live="polite"></div></div></section>' +
           '<a class="btn btn--go btn--wide mb3" href="#team/new">Add employee yourself</a>' +
-          '<label class="field__k" for="tmFilter">Branch</label><select class="input mb3" id="tmFilter"><option value="all">All branches</option>' + Object.keys(branches).sort().map(function (b) { return '<option' + (b === filter ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
+          '<label class="field__k" for="tmFilter">Show</label><select class="input mb3" id="tmFilter"><option value="all">All branches</option><option value="new"' + (filter === 'new' ? ' selected' : '') + '>New techs (last ' + NEW_DAYS + ' days)</option>' + Object.keys(branches).sort().map(function (b) { return '<option' + (b === filter ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
           '<p class="muted small mb2">' + active + ' active of ' + list.length + '.</p>' +
           '<nav class="list" aria-label="Employees">' + list.map(function (p) {
             var s = (p.progress && p.progress.summary) || {}, r = s.readiness || {}, a = s.answered || {};
-            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.stops || 0) + ' stops', 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
+            var line = [p.branch || (STATES[p.state] ? STATES[p.state].name : ''), isNew(p) ? 'New, day ' + (daysIn(p) + 1) : '', 'Core ' + pct(r.core || 0, a.core || 0), 'WDO ' + pct(r.wdo || 0, a.wdo || 0), 'Lawn ' + pct(r.lawn || 0, a.lawn || 0), (s.stops || 0) + ' stops', 'Active ' + ago(p.progress && p.progress.updated_at).toLowerCase()].filter(Boolean).join(' · ');
             return listRow('#team/' + p.id, p.role === 'manager' ? 'exam' : 'home', (p.full_name || p.email) + (p.active ? '' : ' (off)'), line);
-          }).join('') + '</nav>' + (list.length ? '' : '<p class="muted mt3">Nobody here yet. Add your first employee.</p>');
+          }).join('') + '</nav>' + (list.length ? '' : '<p class="muted mt3">' + (filter === 'new' ? 'No new techs in the last ' + NEW_DAYS + ' days.' : 'Nobody here yet. Add your first employee.') + '</p>');
         $('#tmFilter').addEventListener('change', function (e) { filter = e.target.value; Store.set('teamFilter', filter); paint(); });
         teamCode(filter);
       }
