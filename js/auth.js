@@ -38,9 +38,11 @@ var Auth = (function () {
     return s;
   }
   function push() {
-    if (!user) return;
+    /* No profile means not signed in yet. Uploading then could replace saved progress with this device's copy. */
+    if (!user || !me) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
+      if (!user || !me) return;
       var s; try { s = summary(); } catch (e) { s = {}; }
       client().from('progress').upsert({ user_id: user.id, data: snapshot(), summary: s, updated_at: new Date().toISOString() }).then(function () {}, function () {});
     }, 2500);
@@ -163,13 +165,16 @@ var Auth = (function () {
     });
   }
 
-  function afterSignIn(u, done) {
+  function afterSignIn(u, done, retried) {
     user = u;
     client().from('profiles').select('*').eq('id', u.id).single().then(function (r) {
       me = r.data;
       /* PGRST116 means "no such row". Any other error means we could not ask, so keep the session. */
       if (r.error && r.error.code !== 'PGRST116') { user = null; return loginView(done, OFFLINE); }
+      /* Right after sign-in the lookup can come back empty once. Ask again before turning anyone away. */
+      if (!me && !retried) { setTimeout(function () { afterSignIn(u, done, true); }, 1200); return; }
       if (!me || !me.active) {
+        user = null; clearTimeout(pushTimer);
         client().auth.signOut();
         return loginView(done, !me ? 'This login is not set up yet. Ask your manager to add you.' : 'Your access is turned off. Ask your manager.');
       }

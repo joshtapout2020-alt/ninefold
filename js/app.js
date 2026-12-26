@@ -81,9 +81,10 @@ var VIEWS = {
       '<section class="ticket" aria-label="Exam readiness"><div class="ticket__head"><span>Readiness</span><span>' + (statePass() ? 'Red tick = ' + statePass() + '% to pass' : 'No pass line yet') + '</span></div><div class="gauges' + (exams.length === 1 ? ' gauges--one' : exams.length === 3 ? ' gauges--three' : '') + '">' + exams.map(gaugeCell).join('') + '</div></section>' +
       '<section class="ticket"><div class="formrow formrow--end"><div class="field"><span class="field__k">Field training</span><span class="field__v">' + Field.doneThisYear() + ' of 12 months done</span></div></div></section>' +
       '<nav class="list" aria-label="Study tools">' +
-      (Auth.isManager() ? listRow('#team', 'exam', 'Team', 'Add employees and see everyone\'s progress') : '') +
+      (Auth.isManager() ? listRow('#team', 'user', 'Team', 'Add employees and see everyone\'s progress') : '') +
       listRow('#callbacks', 'back', 'Callbacks', due ? due + ' ' + (due === 1 ? 'miss' : 'misses') + ' due for another look' : coming ? 'Nothing due today. ' + coming + ' coming back soon.' : 'Nothing due right now') +
       listRow('#study/cond', 'exam', 'Conducive conditions', 'Real job photos. Spot what invites pests') +
+      (exams.indexOf('wdo') < 0 ? listRow('#study/wdo', 'bug', 'Termite training', 'Termites, wood damage and moisture. WDO 7B') : '') +
       listRow('#game/suspended', 'tank', 'Keep It Suspended', 'Game. Who needs shaking, who doesn\'t.') +
       listRow('#calls', 'truck', 'Field calls', 'Service calls, start to finish') +
       listRow('#study/sops', 'exam', 'SOPs', 'Job checklists, general pest to bed bugs') +
@@ -91,7 +92,7 @@ var VIEWS = {
       listRow('#mock', 'exam', isVA() ? 'Mock exam' : 'Practice exam', isVA() ? 'Full practice run, 76% to pass' : 'General questions, not your state exam') +
       listRow('#info', 'book', 'Exam info', isVA() ? 'Which test, how to sign up, what it costs' : 'Who to contact in ' + stateName()) +
       listRow('#settings', 'theme', 'Settings', 'State, test date, track, your branch') +
-      '</nav>' + (exams.indexOf('wdo') < 0 ? '<a class="backlink" href="#study/wdo">WDO 7B for your termite training' + icon('chev') + '</a>' : '') + disclaimer() + '</div></div>';
+      '</nav>' + disclaimer() + '</div></div>';
   },
 
   welcome: function () {
