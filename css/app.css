@@ -658,3 +658,11 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .sizes b { display: block; font-size: var(--t-lead); }
 .sizes input:checked + span { border-color: var(--red); background: var(--ticket-2); }
 .sizes input:focus-visible + span { outline: var(--focus); outline-offset: 2px; }
+
+/* WDO and Lawn lesson drawings */
+.lp-wing { fill: var(--weak-tint); stroke: var(--weak); stroke-width: 1.5; } .lp-bug-d { fill: var(--particle); } .lp-feel { stroke: var(--particle); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lp-head { fill: var(--call-tint); stroke: var(--call); stroke-width: 2; } .lp-wood { fill: var(--call-tint); stroke: var(--call); stroke-width: 1.5; } .lp-ok { fill: var(--pass-tint); stroke: var(--pass); stroke-width: 1.5; }
+.lp-conc { fill: var(--rule-soft); stroke: var(--ink-2); stroke-width: 1; } .lp-gap { stroke: var(--red); stroke-width: 3; }
+.lp-treat { fill: var(--liquid); opacity: .7; } .lp-dug { fill: var(--ticket); stroke: var(--rule-soft); stroke-width: 1; } .lp-dirt { fill: var(--particle); } .lp-rod { stroke: var(--red); stroke-width: 5; fill: none; stroke-linecap: round; }
+.lp-x { stroke: var(--red); stroke-width: 2.5; } .lp-weed, .lp-grass { stroke: var(--pass); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; } .lp-grass { stroke-width: 2; }
+.lp-wood ~ .lp-hole { fill: #120d09; stroke: var(--call); stroke-width: 1; }
