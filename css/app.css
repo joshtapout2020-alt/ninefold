@@ -666,3 +666,4 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .lp-treat { fill: var(--liquid); opacity: .7; } .lp-dug { fill: var(--ticket); stroke: var(--rule-soft); stroke-width: 1; } .lp-dirt { fill: var(--particle); } .lp-rod { stroke: var(--red); stroke-width: 5; fill: none; stroke-linecap: round; }
 .lp-x { stroke: var(--red); stroke-width: 2.5; } .lp-weed, .lp-grass { stroke: var(--pass); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; } .lp-grass { stroke-width: 2; }
 .lp-wood ~ .lp-hole { fill: #120d09; stroke: var(--call); stroke-width: 1; }
+.ticket > .formrow--end:last-child { padding-bottom: var(--s3); }
