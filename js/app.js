@@ -132,7 +132,7 @@ var VIEWS = {
 
   study: function (tab) {
     STUDY_TAB = tab || STUDY_TAB || 'core';
-    view.innerHTML = pagehead('Study', 'Core stops start with slides: learn it first. Then inspect the facts, protect with practice, and prove it on a short check.') + stateNote() +
+    view.innerHTML = pagehead('Study', 'Every stop starts with slides: learn it first. Then inspect the facts, protect with practice, and prove it on a short check.') + stateNote() +
       '<div class="seg seg--6" role="group" aria-label="Section">' + [['core', 'Core'], ['wdo', isVA() ? 'WDO 7B' : 'WDO'], ['lawn', 'Lawn & Orn.'], ['cond', 'Conditions'], ['field', 'Field'], ['sops', 'SOPs']].map(function (t) {
         return '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (t[0] === STUDY_TAB) + '">' + t[1] + '</button>';
       }).join('') + '</div><div id="stops"></div>';

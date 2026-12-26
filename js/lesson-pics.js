@@ -78,6 +78,80 @@ var LessonPics = (function () {
         dots([[52, 34], [78, 48], [104, 30], [66, 74], [96, 84]], 8, 'lp-drop') + arrow('M130 34V94') + dots([[196, 28], [204, 36], [214, 30], [226, 40], [236, 32], [250, 42], [262, 36], [276, 46], [290, 40]], 2.6, 'lp-drop') + arrow('M196 62H296') +
         t(80, 108, 'Big drops fall', { s: 12 }) + t(246, 84, 'Fine drops blow', { s: 12 }) + row(146, 'Lower pressure', 'makes bigger drops') + row(172, 'Larger nozzle', 'makes bigger drops') + row(198, 'Closer to the target', 'less time in the air'));
     },
+    /* ---- WDO ---- */
+    swarm: function () {
+      function wing(x, y, rx, ry, a) { return '<ellipse cx="' + (x + rx) + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')" class="lp-wing"/>'; }
+      function pair(x, y, rx, ry, a) { return wing(x, y, rx, ry, a) + wing(x, y, rx, ry, 180 - a); }
+      var tb = ''; for (var i = 1; i <= 6; i++) tb += '<circle cx="' + (80 - 3 - i * 4) + '" cy="' + (34 - i * 4) + '" r="2" class="lp-bug-d"/><circle cx="' + (80 + 3 + i * 4) + '" cy="' + (34 - i * 4) + '" r="2" class="lp-bug-d"/>';
+      return svg(236, 'A termite swarmer with a broad waist, equal wings and straight antennae beside an ant swarmer with a pinched waist, larger front wings and elbowed antennae',
+        pair(80, 66, 34, 8, 28) + pair(80, 74, 34, 8, 52) + pair(240, 62, 36, 9, 26) + pair(240, 72, 20, 6, 50) +
+        '<g class="lp-bug-d"><circle cx="80" cy="40" r="9"/><rect x="69" y="47" width="22" height="82" rx="11"/><circle cx="240" cy="38" r="9"/><ellipse cx="240" cy="62" rx="9" ry="14"/><rect x="238" y="74" width="4" height="14"/><ellipse cx="240" cy="108" rx="13" ry="22"/></g>' + tb +
+        '<path d="M235 31L222 26L214 10M245 31L258 26L266 10" class="lp-feel"/>' +
+        t(80, 158, 'Termite') + t(240, 158, 'Ant') + ['Broad waist', 'Equal wings', 'Straight antennae'].map(function (s, i) { return t(80, 180 + i * 18, s, { c: 'lp-soft', s: 12 }); }).join('') +
+        ['Pinched waist', 'Bigger front wings', 'Elbowed antennae'].map(function (s, i) { return t(240, 180 + i * 18, s, { c: 'lp-soft', s: 12 }); }).join(''));
+    },
+    heads: function () {
+      function jaws(x, w) { return '<path d="M' + (x - w) + ' 46Q' + (x - w - 4) + ' 26 ' + (x + 3) + ' 14M' + (x + w) + ' 46Q' + (x + w + 4) + ' 26 ' + (x - 3) + ' 14" class="lp-feel"/>'; }
+      return svg(164, 'Two soldier heads seen from above. Native is rectangular. Formosan is teardrop-shaped, narrow toward the jaws', jaws(80, 14) + jaws(240, 8) +
+        '<rect x="58" y="44" width="44" height="70" rx="8" class="lp-head"/><path d="M230 44H250Q270 74 270 92Q270 118 240 118Q210 118 210 92Q210 74 230 44Z" class="lp-head"/>' +
+        t(80, 138, 'Native') + t(240, 138, 'Formosan') + t(80, 156, 'Rectangle', { c: 'lp-soft', s: 12 }) + t(240, 156, 'Teardrop', { c: 'lp-soft', s: 12 }));
+    },
+    holes: function () {
+      function col(x, shape, a, b) { return shape + t(x, 92, a, { s: 12 }) + t(x, 109, b, { c: 'lp-soft', s: 12 }); }
+      function c(x, r) { return '<circle cx="' + x + '" cy="42" r="' + r + '" class="lp-hole"/>'; }
+      return svg(136, 'Exit hole sizes to the same scale: lyctid pinhead, anobiid slightly larger, old house borer oval, carpenter bee half an inch', '<rect x="4" y="6" width="312" height="70" rx="6" class="lp-wood"/>' +
+        col(42, c(42, 2.5), 'Lyctid', 'pinhead') + col(118, c(118, 5), 'Anobiid', 'to 1/8 inch') + col(198, '<ellipse cx="198" cy="42" rx="16" ry="10" class="lp-hole"/>', 'Old house', 'to 3/8, oval') + col(278, c(278, 25), 'Carpenter bee', '1/2 inch') + t(160, 131, 'Drawn bigger than life, to the same scale', { c: 'lp-soft', s: 12 }));
+    },
+    moist: function () {
+      function x(p) { return 16 + p * 7.2; }
+      function tick(p, s) { return '<path d="M' + x(p) + ' 44V' + 88 + '" class="lp-line"/>' + t(x(p), 106, s); }
+      return svg(150, 'A moisture scale from 0 to 40 percent. Under 20 is dry, 20 to 30 is a gray area, over 30 is wet enough for rot',
+        '<rect x="' + x(0) + '" y="50" width="' + 20 * 7.2 + '" height="32" class="lp-ok"/><rect x="' + x(20) + '" y="50" width="' + 10 * 7.2 + '" height="32" class="lp-call"/><rect x="' + x(30) + '" y="50" width="' + 10 * 7.2 + '" height="32" class="lp-red"/>' +
+        t(x(10), 34, 'Dry') + t(x(25), 34, 'Gray area') + t(x(35), 34, 'Rot risk') + tick(20, '20%') + tick(30, '30%') + t(x(20), 124, 'safety', { c: 'lp-soft', s: 12 }) + t(x(20), 139, 'margin', { c: 'lp-soft', s: 12 }));
+    },
+    stack: function () {
+      function lab(y, x1, s) { return '<path d="M' + x1 + ' ' + y + 'H206" class="lp-line"/>' + t(211, y + 5, s, { a: 'start' }); }
+      return svg(232, 'A house cut open from the side. From the bottom: footing, foundation wall, sill plate, floor joists, subfloor', '<rect x="0" y="146" width="320" height="86" class="lp-soil"/><path d="M0 146H320" class="lp-line"/>' +
+        '<rect x="28" y="196" width="88" height="24" class="lp-conc"/><rect x="52" y="92" width="40" height="104" class="lp-conc"/><rect x="52" y="78" width="40" height="14" class="lp-red"/>' +
+        '<rect x="52" y="44" width="12" height="34" class="lp-wood"/><rect x="64" y="44" width="124" height="34" class="lp-wood"/><rect x="52" y="32" width="136" height="12" class="lp-wood"/>' +
+        lab(38, 188, 'Subfloor') + lab(61, 188, 'Floor joist') + lab(85, 92, 'Sill plate') + lab(120, 92, 'Foundation wall') + lab(208, 116, 'Footing') + t(286, 141, 'ground', { c: 'lp-soft', s: 12 }) + '<path d="M58 44V18" class="lp-line"/>' + t(58, 13, 'Band joist'));
+    },
+    slabs: function () {
+      function nm(x, a, b) { return t(x, 134, a) + t(x, 151, b, { c: 'lp-soft', s: 12 }); }
+      return svg(158, 'Monolithic slab poured as one piece, floating slab with a joint at the wall, supported slab resting on the wall', '<rect x="0" y="52" width="320" height="64" class="lp-soil"/>' +
+        '<path d="M8 40H98V56H40V92H8Z" class="lp-conc"/>' +
+        '<rect x="118" y="28" width="16" height="62" class="lp-conc"/><rect x="112" y="90" width="28" height="14" class="lp-conc"/><rect x="139" y="42" width="66" height="14" class="lp-conc"/><path d="M136.5 38V60" class="lp-gap"/>' +
+        '<rect x="232" y="48" width="16" height="42" class="lp-conc"/><rect x="226" y="90" width="28" height="14" class="lp-conc"/><rect x="232" y="32" width="82" height="14" class="lp-conc"/>' +
+        nm(53, 'Monolithic', 'one piece') + nm(160, 'Floating', 'joint at wall') + nm(270, 'Supported', 'sits on wall'));
+    },
+    trench: function () {
+      return svg(222, 'Soil cut away beside a foundation. A trench at the surface, treated soil down along the wall, stopping at the footing', defs +
+        '<path d="M0 60H320V222H0Z" class="lp-soil"/><path d="M96 82H150V176H96Z" class="lp-treat"/><path d="M96 60H132V84H96Z" class="lp-dug"/><path d="M134 60Q150 34 172 60Z" class="lp-dirt"/><path d="M0 60H96M172 60H320" class="lp-line"/>' +
+        '<rect x="56" y="8" width="40" height="170" class="lp-conc"/><rect x="36" y="178" width="80" height="22" class="lp-conc"/>' +
+        '<path d="M114 6V164" class="lp-rod"/>' + t(124, 20, 'Rod', { a: 'start' }) + '<path d="M130 72H196" class="lp-line"/>' + t(201, 77, 'Trench', { a: 'start' }) + '<path d="M150 124H196" class="lp-line"/>' + t(201, 122, 'Treated soil,', { a: 'start' }) + t(201, 139, 'no gaps', { a: 'start' }) +
+        '<path d="M122 200H196" class="lp-line" stroke-dasharray="5 4"/>' + t(201, 197, 'Never below', { a: 'start' }) + t(201, 213, 'the footing', { a: 'start' }));
+    },
+    /* ---- Lawn ---- */
+    barrier: function () {
+      function seed(x) { return '<ellipse cx="' + x + '" cy="98" rx="6" ry="4" class="lp-dot"/><path d="M' + (x - 7) + ' 91L' + (x + 7) + ' 105M' + (x + 7) + ' 91L' + (x - 7) + ' 105" class="lp-x"/>'; }
+      return svg(196, 'A treated layer at the top of the soil stops sprouting seeds. A grown weed with deep roots is not affected', '<rect x="0" y="82" width="320" height="114" class="lp-soil"/><rect x="0" y="82" width="320" height="30" class="lp-treat"/>' +
+        [28, 66, 104, 142].map(seed).join('') + '<path d="M246 82V48M246 62Q222 54 218 36Q242 38 246 58M246 58Q270 50 276 30Q250 34 246 52M246 82V150M246 112L228 136M246 122L264 146" class="lp-weed"/>' +
+        t(85, 62, 'Sprouting seeds: stopped') + t(246, 20, 'Grown weed: no effect') + t(12, 134, 'Treated layer at the top', { a: 'start', c: 'lp-soft', s: 12 }));
+    },
+    ph: function () {
+      var o = ''; for (var i = 4; i <= 8; i++) o += '<rect x="' + (15 + (i - 4) * 58) + '" y="50" width="58" height="40" class="' + (i === 6 ? 'lp-ok' : i < 6 ? 'lp-call' : 'lp-cool') + '"/>';
+      for (i = 4; i <= 9; i++) o += '<path d="M' + (15 + (i - 4) * 58) + ' 46V94" class="lp-line"/>' + t(15 + (i - 4) * 58, 112, String(i));
+      return svg(142, 'A pH scale from 4 to 9. Lawns do best from 6 to 7. Lower is acidic, higher is alkaline', o + t(160, 76, 'Best') + t(66, 34, 'Too acidic: add lime') + t(252, 34, 'Too alkaline') + t(160, 134, '7 is neutral', { c: 'lp-soft', s: 12 }));
+    },
+    bag: function () {
+      return svg(196, 'A fertilizer bag marked 18-3-7. 18 is nitrogen, 3 is phosphate, 7 is potash', '<path d="M20 14L30 20L40 14L50 20L60 14L70 20L80 14L90 20L100 14L110 20L120 14V186H20Z" class="lp-card"/>' + t(70, 96, '18-3-7', { s: 30 }) + t(70, 170, '50 lb', { c: 'lp-soft', s: 13 }) +
+        [['18%', 'Nitrogen: green growth', 46], ['3%', 'Phosphate: roots', 100], ['7%', 'Potash: toughness', 154]].map(function (r) { return t(142, r[2], r[0], { a: 'start', s: 20 }) + t(142, r[2] + 19, r[1], { a: 'start', c: 'lp-soft', s: 13 }); }).join(''));
+    },
+    cores: function () {
+      var g = '', h = ''; for (var x = 6; x < 320; x += 9) g += 'M' + x + ' 62l' + (x % 2 ? 3 : -2) + ' -16';
+      [44, 108, 172, 236, 292].forEach(function (c, i) { h += '<rect x="' + (c - 7) + '" y="60" width="14" height="54" class="lp-dug"/><rect x="' + (c + 12) + '" y="48" width="30" height="11" rx="4" transform="rotate(' + (i % 2 ? 12 : -10) + ' ' + (c + 27) + ' 53)" class="lp-dirt"/>'; });
+      return svg(178, 'A lawn cut open from the side. Holes go down 2 to 3 inches and the soil plugs lie on the grass', '<rect x="0" y="62" width="320" height="82" class="lp-soil"/><path d="' + g + '" class="lp-grass"/>' + h + '<path d="M124 62V114M120 62H128M120 114H128" class="lp-line"/>' + t(131, 134, '2 to 3 inches', { s: 12 }) + t(160, 24, 'Plugs stay on top and break down') + t(160, 168, 'Water, air and roots move into the holes', { c: 'lp-soft', s: 12 }));
+    },
     shapes: function () {
       return svg(176, 'Rectangle: length times width. Triangle: half of base times height. Circle: 3.14 times radius times radius',
         '<rect x="12" y="34" width="84" height="56" class="lp-shape"/><path d="M122 90L162 30L202 90Z" class="lp-shape"/><circle cx="268" cy="62" r="32" class="lp-shape"/><path d="M268 62H300" class="lp-line"/><path d="M162 30V90" class="lp-line" stroke-dasharray="4 4"/>' +
