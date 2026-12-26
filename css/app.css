@@ -378,7 +378,7 @@ body.in-game .topbar { display: none; }
 .tbl--flush th, .tbl--flush td { padding-inline: 0 var(--s2); }
 .input { width: 100%; min-height: var(--tap); padding: var(--s2) var(--s3); background: var(--ticket); color: var(--ink); border: var(--bw) solid var(--rule); border-radius: var(--r); font: inherit; }
 .checkrow { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); }
-.checkrow input { width: 22px; height: 22px; accent-color: var(--red); }
+.checkrow input { flex: none; width: 22px; height: 22px; accent-color: var(--red); }
 .flash__t { font-size: var(--t-h3); }
 .flash__a { font-size: var(--t-lead); line-height: 1.3; }
 .welcome { max-width: 640px; margin: 0 auto; padding-block: var(--s6); }
@@ -715,3 +715,12 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .vid__time { position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 4px; background: rgba(0, 0, 0, .8); color: #fff; font-size: var(--t-small); }
 .vid__cap { padding: var(--s3) var(--s4) var(--s4); }
 .vid__cap h2 { font-size: var(--t-h3); margin-bottom: 4px; }
+
+/* ---- New-tech plan ---- */
+.tcard__r { display: flex; align-items: center; gap: var(--s2); }
+.tcard__p > .task__main { flex: 1 1 200px; }
+.plweek { margin: 0; padding: var(--s4); min-width: 0; }
+.plweek__h { margin-bottom: var(--s2); }
+.plweek__h b { display: block; font-family: var(--font-head); font-stretch: 75%; font-weight: 800; font-size: var(--t-lead); text-transform: uppercase; }
+.plweek__h small { font-size: var(--t-small); color: var(--ink-2); }
+.plweek .checkrow { min-height: 44px; }
