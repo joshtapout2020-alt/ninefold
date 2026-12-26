@@ -82,7 +82,7 @@ NF.conditions = [
     spots: [
       { t: 'White fuzzy growth on the joists', yes: true, why: 'That fuzzy growth is fungal. It only grows when the wood and the air stay damp. Do not call it a specific mold; just report the growth and the moisture.' },
       { t: 'Dark staining on the joists and rim', yes: true, why: 'The dark streaks along the wood show it has been wet over time. Long-term wet wood can lead to decay.' },
-      { t: 'High humidity under the house', yes: true, why: 'Growth on the framing means the crawlspace air is too humid. Wood decay fungi generally need wood moisture around 20 percent or more.' },
+      { t: 'High humidity under the house', yes: true, why: 'Growth on the framing means the crawlspace air is too humid. Over 20 percent on the meter is past the safety margin, and rot needs about 25 to 30 percent or more.' },
       { t: 'Termite mud tubes on the joists', yes: false, why: 'Not in this photo. The white strands are fungal growth and insulation fibers, not mud tubes. Mud tubes are brown, made of soil.' },
       { t: 'Clean vapor barrier on the floor', yes: false, why: 'Not a conducive condition. The white barrier on the ground looks good in this shot. The moisture problem is in the air and the framing.' }
     ],
