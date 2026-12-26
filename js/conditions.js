@@ -151,7 +151,7 @@ var Conditions = (function () {
 
   /* Field-type questions so misses land in Callbacks, Field tab. */
   function questions() {
-    return allQs().map(function (q) { q.exam = 'field'; q.topicName = 'Conducive conditions'; return q; });
+    return allQs().map(function (q) { q.exam = 'field'; q.topicName = 'Conducive conditions'; return spread(q); });
   }
   function doneCount() { var d = done(); return all().filter(function (c) { return d[c.id]; }).length; }
 

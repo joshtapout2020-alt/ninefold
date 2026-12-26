@@ -14,10 +14,10 @@ var CONFIG = {
   gameTime: 'about 2 min',
   mock: {
     rt:   { title: 'RT exam', exam: 'core', count: 50, official: true },
-    core: { title: 'Commercial Core', exam: 'core', count: 50, official: false },
-    wdo:  { title: 'WDO 7B', exam: 'wdo', count: 50, official: false },
-    lawn: { title: 'Lawn & Ornamental', exam: 'lawn', count: 30, official: false }
-  },
+    core: { title: 'Commercial Core', exam: 'core', count: 50, official: false, sizes: [25, 50, 100] },
+    wdo:  { title: 'WDO 7B', exam: 'wdo', count: 50, official: false, sizes: [25, 50, 100] },
+    lawn: { title: 'Lawn & Ornamental', exam: 'lawn', count: 30, official: false, sizes: [15, 30, 60] }
+  }, /* sizes: Short, Full, Long. The RT exam has a real published length, so it gets no choice. */
   secPerQuestion: 60   /* Practice pacing only. No official time limit is published. */
 };
 
@@ -100,6 +100,31 @@ var VA_PATTERN = /Virginia|VDACS|2VAC5|§\s?3\.2|Registered Technician|\bRTs?\b|
 function tagState(q) {
   if (!q.state && VA_PATTERN.test([q.question, q.explanation, q.source].concat(q.choices || []).join(' '))) q.state = 'va';
   return q;
+}
+
+/* Moves the right answer to a spot set by the question's id, so it is spread over A to D and never
+   changes between visits. For banks written with the right answer first. */
+function spread(q) {
+  var h = 7, n = q.choices.length, s = q.id, i;
+  for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003;
+  var to = h % n, from = q.answer;
+  if (to === from) return q;
+  [q.choices, q.whyNot || []].forEach(function (a) { if (!a.length) return; var x = a[from]; a[from] = a[to]; a[to] = x; });
+  q.answer = to; return q;
+}
+/* NF.moreQ is written short: [question, right, why, [wrong, why wrong] x 3]. Ids are x-<stop>-<n>. */
+function moreQuestions() {
+  var out = [], M = NF.moreQ || {};
+  Object.keys(M).forEach(function (exam) {
+    Object.keys(M[exam]).forEach(function (mod) {
+      M[exam][mod].forEach(function (r, i) {
+        var wrong = r.slice(3);
+        out.push(tagState(spread({ id: 'x-' + mod + '-' + (i + 1), exam: exam, module: mod, question: r[0], explanation: r[2], answer: 0,
+          choices: [r[1]].concat(wrong.map(function (w) { return w[0]; })), whyNot: [null].concat(wrong.map(function (w) { return w[1]; })) })));
+      });
+    });
+  });
+  return out;
 }
 
 /* ---- Question lookup ---- */

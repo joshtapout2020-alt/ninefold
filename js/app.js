@@ -269,7 +269,7 @@ var VIEWS = {
       (saved && mockKinds().indexOf(saved.kind) >= 0 ? '<a class="btn btn--go btn--wide mb4" href="#mock/' + saved.kind + '">Resume ' + esc(mockTitle(saved.kind)) + '</a>' : '') +
       '<nav class="list">' + mockKinds().map(function (k) {
         var c = CONFIG.mock[k];
-        return listRow('#mock/' + k, 'exam', mockTitle(k), !isVA() ? 'Practice set of up to ' + c.count + ' questions' : c.official ? c.count + ' questions. The real length.' : 'Practice length. VDACS doesn\'t publish this.');
+        return listRow('#mock/' + k, 'exam', mockTitle(k), c.official ? c.count + ' questions. The real length.' : 'Short, Full or Long: ' + mockSizes(k).join(', ') + ' questions');
       }).join('') + '</nav>' +
       (hist.length ? '<h2 class="sectitle mt5">Past runs</h2><nav class="list">' + hist.map(function (h, i) {
         return listRow('#mock/review/' + i, 'exam', mockTitle(h.kind) + ': ' + h.pct + '%', h.on + '. ' + h.right + ' of ' + h.total);
@@ -477,17 +477,25 @@ var VIEWS = {
 /* The RT mock is a Virginia exam. Other states only get general practice sets. */
 function mockKinds() { return Object.keys(CONFIG.mock).filter(function (k) { return (isVA() || k !== 'rt') && (k !== 'lawn' || lawnOn()); }); }
 function mockTitle(k) { return isVA() || k === 'lawn' ? CONFIG.mock[k].title : (k === 'wdo' ? 'Wood-destroying practice' : 'Core practice'); }
+/* Lengths a test can really fill. A state with fewer questions loses the longest one. */
+var SIZE_NAME = ['Short', 'Full', 'Long'];
+function mockSizes(k) {
+  var c = CONFIG.mock[k], have = questionsFor(c.exam).length;
+  return (c.sizes || [c.count]).filter(function (n, i) { return i === 0 || n <= have; });
+}
 function mockIntro(kind) {
   if (mockKinds().indexOf(kind) < 0) return go('mock', true);
   var c = CONFIG.mock[kind], saved = Store.get('mock', null);
   if (saved && saved.kind === kind) return Quiz.mock(view, kind, saved);
   view.innerHTML = backLink('#mock', 'All practice runs') + pagehead(mockTitle(kind) + (isVA() ? ' mock' : ''), !isVA() ? (STATES[curState()].ready ? stateName() + ' rules plus general questions. A practice set, not the real exam. See Exam info for its length and pass mark.' : 'General questions only. This is not the ' + stateName() + ' exam, and its length and pass mark are not known here.') : c.official ? c.count + ' questions. Pass at ' + Math.ceil(c.count * CONFIG.passLine / 100) + '. Both numbers are official.' : 'Practice length. VDACS doesn\'t publish the question count for this exam.') +
-    '<div class="ticket ticket__body stack"><label class="checkrow"><input type="checkbox" id="mTimed" checked> Use a pacing timer (1 minute per question)</label>' +
+    '<div class="ticket ticket__body stack">' + (c.sizes ? '<fieldset class="sizes"><legend class="field__k">How long?</legend>' + mockSizes(kind).map(function (n, i) {
+      return '<label><input type="radio" name="mSize" value="' + n + '"' + (n === c.count ? ' checked' : '') + '><span><b>' + SIZE_NAME[i] + '</b>' + n + ' questions</span></label>';
+    }).join('') + '</fieldset>' : '') + '<label class="checkrow"><input type="checkbox" id="mTimed" checked> Use a pacing timer (1 minute per question)</label>' +
     '<p class="muted small">No official time limit is published. This just helps you practice pace.</p>' +
     (Store.get('mock', null) ? '<p class="gs__note gs__note--call">Starting this replaces your unfinished mock.</p>' : '') +
     '<button class="btn btn--go btn--wide" id="mStart" type="button">Start</button></div>';
   $('#mStart').addEventListener('click', function () {
-    var ids = Quiz.sample(c.exam, c.count);
+    var size = $('input[name="mSize"]:checked'), ids = Quiz.sample(c.exam, size ? +size.value : c.count);
     var st = { kind: kind, ids: ids, ans: {}, flags: {}, i: 0, started: Date.now(), limit: $('#mTimed').checked ? ids.length * CONFIG.secPerQuestion : 0 };
     Store.set('mock', st); Quiz.mock(view, kind, st);
   });
@@ -550,7 +558,8 @@ loadStates();
 NF.questions = [].concat(
   (NF.questionsCore || []).map(function (q) { q.exam = 'core'; return tagState(q); }),
   (NF.questionsWdo || []).map(function (q) { q.exam = 'wdo'; return tagState(q); }),
-  (NF.questionsLawn || []).map(function (q) { q.exam = 'lawn'; return q; }),
+  (NF.questionsLawn || []).map(function (q) { q.exam = 'lawn'; return spread(q); }),
+  moreQuestions(),
   stateQuestions(),
   Field.questions(),
   Conditions.questions()
