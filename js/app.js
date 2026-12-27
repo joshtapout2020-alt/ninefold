@@ -97,13 +97,14 @@ var VIEWS = {
     var urgent = days !== null && days >= 0 && days < 3
       ? '<div class="gs__note gs__note--call"><b>Test in ' + days + (days === 1 ? ' day.' : ' days.') + '</b> Skip new stops. Work your callbacks.</div>'
       : days !== null && days >= 0 && days <= 7 ? '<div class="gs__note"><b>Test in ' + days + ' days.</b> Time for a mock exam.</div>' : '';
-    view.innerHTML = pagehead("Today's route") + '<div class="home"><div class="home__a stack">' + stateNote() + Tasks.slot() + urgent +
+    view.innerHTML = pagehead("Today's route") + '<div class="home"><div class="home__a stack">' + stateNote() + urgent +
       '<section class="ticket ticket--raised" aria-labelledby="pick"><div class="ticket__head"><span>Your study plan</span><span>' + esc(stateName()) + (isVA() ? ' · ' + (track() === 'commercial' ? 'Commercial' : 'Registered Tech') : '') + '</span></div>' +
       '<div class="formrow"><div class="field"><span class="field__k">Test date</span><span class="field__v">' + (days === null ? 'Not set' : days < 0 ? 'Passed' : days + ' days') + '</span></div>' +
       '<div class="field"><span class="field__k">This week</span><span class="field__v">' + Progress.weekMinutes() + ' min</span></div>' +
       '<div class="field"><span class="field__k">Open</span><span class="field__v">' + open + ' stops</span></div></div>' +
       '<div class="ticket__body" id="planNext">' + (PLAN_DEFAULT = mod || '<h2 class="mb3">Every stop stamped.</h2><p class="muted mb3">Now take a mock exam and work your callbacks.</p><a class="btn btn--go btn--wide" href="#mock">Mock exam</a>') + '</div></section>' +
-      Field.homeBug() + Field.homeSeason() +
+      /* Phones: Keep going first, then the tasks. Wide screens show the tasks first (app.css). */
+      Tasks.slot() + Field.homeBug() + Field.homeSeason() +
       '<a class="drill" href="#drill" aria-label="Quick drill. 5 questions, 2 minutes."><span><span class="drill__big">Quick drill</span><br><span>5 questions. 2 minutes. Good for between stops.</span></span><span class="drill__go">' + icon('next') + '</span></a>' +
       homeVideo() +
       '</div><div class="home__b stack">' +
