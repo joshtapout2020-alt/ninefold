@@ -116,9 +116,9 @@ var VIEWS = {
         listRow('#cards', 'cards', 'Flashcards', 'Tap to flip, sort what you know') +
         listRow('#game/suspended', 'tank', 'Keep It Suspended', 'Game. Who needs shaking, who doesn\'t.')) +
       homeList('On the job',
+        listRow('#guide', 'bug', 'Field guide', 'Look up a pest or product') +
         listRow('#study/sops', 'exam', 'SOPs', 'Job checklists, general pest to bed bugs') +
-        listRow('#study/cond', 'exam', 'Conducive conditions', 'Real job photos. Spot what invites pests') +
-        listRow('#calls', 'truck', 'Field calls', 'Service calls, start to finish')) +
+        listRow('#study/cond', 'exam', 'Conducive conditions', 'Real job photos. Spot what invites pests')) +
       homeList('Learn more',
         (exams.indexOf('wdo') < 0 ? listRow('#study/wdo', 'bug', 'Termite training', 'Termites, wood damage and moisture. WDO 7B') : '') +
         (exams.indexOf('lawn') < 0 ? listRow('#study/lawn', 'book', 'Lawn & Ornamental', 'Its own test. Weeds, lime, fertilizer, overseeding') : '') +
@@ -181,6 +181,7 @@ var VIEWS = {
         '<p class="muted small mt2">' + (isVA() ? 'In Virginia, turf work for hire is category 3B and ornamentals are 3A; each is taken with the Core exam. Confirm with VDACS. ' : '') + 'Ninefold\'s lawn SOP is pending approval, so confirm products and rates with your manager.</p>' +
         '<div class="pair mt3"><a class="btn btn--go" href="#mock/lawn">Mock exam</a><a class="btn" href="#drill/lawn">Quick drill</a></div></div></section>' : '';
       if (STUDY_TAB === 'field') { el.innerHTML = '<nav class="list" aria-label="Field training">' +
+        listRow('#guide', 'bug', 'Field guide', 'Look up a pest or product') +
         listRow('#bug', 'bug', 'Bug of the Month', 'One pest. Five minutes.') +
         listRow('#season', 'calendar', 'Seasonal training', 'What changes on the route this season') +
         listRow('#calendar', 'calendar', 'Pest pressure calendar', Field.ownTiming() ? 'The ' + (stateName() || 'Virginia') + ' year at a glance' : 'Based on Virginia timing') +
@@ -507,6 +508,7 @@ var VIEWS = {
   season: function (a, b) { Field.seasonView(view, a, b); },
   calendar: function () { Field.calendarView(view); },
   cond: function (a, b) { Conditions.route(view, a, b); },
+  guide: function (a) { Guide.route(view, a); },
   learn: function (exam, id, mode) { Lessons.view(view, exam, id, mode); }
 };
 
@@ -564,7 +566,7 @@ function go(route, force) {
   document.body.classList.remove('in-game');
   var parts = route.split('/'), fn = VIEWS[parts[0]] || VIEWS.home;
   fn(parts[1], parts[2], parts[3]);
-  var active = { game: 'games', stop: 'study', bug: 'study', bugs: 'study', season: 'study', calendar: 'study', calls: 'study', sop: 'study', cond: 'study', learn: 'study', team: 'home', account: 'home' }[parts[0]] || parts[0];
+  var active = { game: 'games', stop: 'study', bug: 'study', bugs: 'study', season: 'study', calendar: 'study', calls: 'study', sop: 'study', cond: 'study', guide: 'study', learn: 'study', team: 'home', account: 'home' }[parts[0]] || parts[0];
   $$('.nav a').forEach(function (a) {
     if (a.getAttribute('href') === '#' + active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
