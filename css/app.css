@@ -235,6 +235,8 @@ body.in-game .topbar { display: none; }
 .sectitle { font-size: var(--t-h3); margin: var(--s2) 0 var(--s3); }
 @media (min-width: 900px) {
   .home { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: var(--s5); }
+  .home__a.stack { display: flex; flex-direction: column; gap: var(--s4); } .home__a.stack > * { margin-top: 0; }
+  .home__a > .gs__note { order: -2; } .home__a > #myTasks { order: -1; }
   .home__a { grid-column: 1; } .home__b { grid-column: 2; grid-row: 1 / span 2; }
   .quizwrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s5); align-items: start; }
 }
