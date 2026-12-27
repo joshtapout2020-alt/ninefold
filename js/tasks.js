@@ -138,6 +138,8 @@ var Tasks = (function () {
     var open = mine.filter(function (t) { return !dones[key(t.id, me.id)]; });
     var recent = mine.filter(function (t) { var d = dones[key(t.id, me.id)]; return d && new Date(d.done_at).getTime() > week; });
     var late = open.filter(function (t) { return status(t, me) === 'late'; }).length;
+    var nx = open.filter(hrefOf)[0];
+    planNext(nx ? { title: nx.title, due: dueText(nx), href: hrefOf(nx) } : null);
     el.hidden = !open.length && !recent.length; if (el.hidden) return;
     /* A long plan would bury the tech. Show what is late or due in the next week, and tuck the rest away. */
     var ahead = new Date(); ahead.setDate(ahead.getDate() + 7);
@@ -155,16 +157,11 @@ var Tasks = (function () {
     function row(t) {
         var href = hrefOf(t), isLate = status(t, me) === 'late';
         var main = '<span class="task__main"><b>' + esc(t.title) + '</b><small>' + (isLate ? '<span class="tag tag--sample">Late</span> ' : '') + subLine([dueText(t), t.from_name && 'From ' + t.from_name]) + '</small>' + (t.note ? '<span class="task__note">' + esc(t.note) + '</span>' : '') + '</span>';
-        return href ? '<a class="task" href="' + href + '" data-kind="' + t.kind + '" data-target="' + esc(t.target) + '">' + main + icon('chev', 'chev') + '</a>'
+        return href ? '<a class="task" href="' + href + '">' + main + icon('chev', 'chev') + '</a>'
           : '<div class="task">' + main + '<button class="btn btn--sm" type="button" data-done="' + t.id + '">Done</button></div>';
     }
     el.onclick = function (e) {
-      var b = e.target.closest ? e.target.closest('[data-done],[data-undo],a.task') : null; if (!b) return;
-      if (b.tagName === 'A') {
-        /* The lawn mock is hidden when that test is turned off in Settings. Being assigned it turns it on. */
-        if (b.getAttribute('data-kind') === 'mock' && b.getAttribute('data-target') === 'lawn' && !lawnOn()) Store.set('lawnTest', true);
-        return;
-      }
+      var b = e.target.closest ? e.target.closest('[data-done],[data-undo]') : null; if (!b) return;
       var id = b.getAttribute('data-done') || b.getAttribute('data-undo'), t = find(tasks, id);
       b.disabled = true;
       var fail = 'That did not save. Check your signal and try again.';

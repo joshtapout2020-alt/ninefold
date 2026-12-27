@@ -16,8 +16,14 @@ function phaseTabs(m, now) {
 }
 function track() { return Store.get('track', null); }
 /* Outside Virginia there is no researched exam track yet, so everyone sees Core and WDO. */
-/* Lawn & Ornamental is its own test, on for everyone unless they turn it off in Settings. */
-function lawnOn() { return Store.get('lawnTest', true) !== false; }
+/* Lawn & Ornamental is its own test. It can be turned on or off in Settings. */
+/* Until someone chooses, a Virginia RT starts with it off: the RT exam comes first. Anyone who has already
+   answered lawn questions keeps it. The Lawn section in Study works either way. */
+function lawnOn() {
+  var v = Store.get('lawnTest', null);
+  if (v !== null) return v !== false;
+  return !isVA() || track() === 'commercial' || Progress.attemptsFor('lawn') > 0 || Stops.doneCount('lawn') > 0;
+}
 function examsForTrack() { return (!isVA() || track() === 'commercial' ? ['core', 'wdo'] : ['core']).concat(lawnOn() ? ['lawn'] : []); }
 var EXAM_NAME = { core: 'Core', wdo: 'WDO 7B', lawn: 'Lawn & Ornamental' };
 function examName(e) { return e === 'wdo' && !isVA() ? 'Wood-destroying' : EXAM_NAME[e]; }
@@ -42,11 +48,19 @@ function stateNote() {
   return s && !STATES[s].ready ? '<div class="gs__note gs__note--call"><b>' + esc(STATES[s].name) + ' rules are not added yet.</b> You will see labels, safety, pest biology and Ninefold SOPs, which apply in every state. For licensing, exams and state law, check with the ' + esc(STATES[s].agency) + ' and your manager.</div>' : '';
 }
 
+function homeList(title, rows) { return '<section><h2 class="sectitle">' + title + '</h2><nav class="list" aria-label="' + title + '">' + rows + '</nav></section>'; }
+/* What Keep going points at. An assigned training task comes first, so the plan and the tasks never disagree. */
+var PLAN_DEFAULT = '';
+function planNext(t) {
+  var el = $('#planNext'); if (!el) return;
+  el.innerHTML = t ? '<p class="field__k" id="pick">Your next task</p><h2 class="mt1 mb3">' + esc(t.title) + '</h2>' + (t.due ? '<p class="muted mb4">' + esc(t.due) + '</p>' : '') + '<a class="btn btn--go btn--wide" href="' + t.href + '">Keep going</a>' : PLAN_DEFAULT;
+}
 function gaugeCell(exam) {
   var n = Progress.attemptsFor(exam), v = Progress.readiness(exam), low = n < 30, sp = statePass(), pass = sp ? sp / 100 : null;
   return '<a class="gaugecell" href="#study/' + exam + '"><span class="gaugecell__name">' + examName(exam) + '</span>' +
-    gaugeSVG({ value: low ? 0 : v / 100, passAt: pass, read: low ? '--' : v + '%', label: low ? 'Not enough answers yet' : 'Readiness ' + v + ' percent' + (pass ? ', pass line ' + CONFIG.passLine : '') }) +
-    '<span class="gaugecell__note">' + esc(Progress.note(exam)) + '</span></a>';
+    gaugeSVG({ value: low ? 0 : v / 100, passAt: pass, read: low ? n + ' of 30' : v + '%', label: low ? n + ' of 30 answers needed for a first reading' : 'Readiness ' + v + ' percent' + (pass ? ', pass line ' + CONFIG.passLine : '') }) +
+    (low ? '<span class="gaugebar" aria-hidden="true"><span style="width:' + Math.round(n / 30 * 100) + '%"></span></span>' : '') +
+    '<span class="gaugecell__note">' + esc(low ? (n ? 'Answer ' + (30 - n) + ' more for your score.' : 'Answer 30 questions for your score.') : Progress.note(exam)) + '</span></a>';
 }
 /* The company video on Home. Only the picture loads at first; the YouTube player loads on tap. */
 var HOME_VIDEO = { id: 'G_eJNrgP7C8', title: 'Inside a Ninefold Pest service', sub: 'Inspect. Protect. Prove.', time: '1:45' };
@@ -88,26 +102,28 @@ var VIEWS = {
       '<div class="formrow"><div class="field"><span class="field__k">Test date</span><span class="field__v">' + (days === null ? 'Not set' : days < 0 ? 'Passed' : days + ' days') + '</span></div>' +
       '<div class="field"><span class="field__k">This week</span><span class="field__v">' + Progress.weekMinutes() + ' min</span></div>' +
       '<div class="field"><span class="field__k">Open</span><span class="field__v">' + open + ' stops</span></div></div>' +
-      '<div class="ticket__body">' + (mod || '<h2 class="mb3">Every stop stamped.</h2><p class="muted mb3">Now take a mock exam and work your callbacks.</p><a class="btn btn--go btn--wide" href="#mock">Mock exam</a>') + '</div></section>' +
+      '<div class="ticket__body" id="planNext">' + (PLAN_DEFAULT = mod || '<h2 class="mb3">Every stop stamped.</h2><p class="muted mb3">Now take a mock exam and work your callbacks.</p><a class="btn btn--go btn--wide" href="#mock">Mock exam</a>') + '</div></section>' +
       Field.homeBug() + Field.homeSeason() +
       '<a class="drill" href="#drill" aria-label="Quick drill. 5 questions, 2 minutes."><span><span class="drill__big">Quick drill</span><br><span>5 questions. 2 minutes. Good for between stops.</span></span><span class="drill__go">' + icon('next') + '</span></a>' +
       homeVideo() +
       '</div><div class="home__b stack">' +
       '<section class="ticket" aria-label="Exam readiness"><div class="ticket__head"><span>Readiness</span><span>' + (statePass() ? 'Red tick = ' + statePass() + '% to pass' : 'No pass line yet') + '</span></div><div class="gauges' + (exams.length === 1 ? ' gauges--one' : exams.length === 3 ? ' gauges--three' : '') + '">' + exams.map(gaugeCell).join('') + '</div></section>' +
-      '<section class="ticket"><div class="formrow formrow--end"><div class="field"><span class="field__k">Field training</span><span class="field__v">' + Field.doneThisYear() + ' of 12 months done</span></div></div></section>' +
-      '<nav class="list" aria-label="Study tools">' +
-      (Auth.isManager() ? listRow('#team', 'user', 'Team', 'Add employees and see everyone\'s progress') : '') +
-      listRow('#callbacks', 'back', 'Callbacks', due ? due + ' ' + (due === 1 ? 'miss' : 'misses') + ' due for another look' : coming ? 'Nothing due today. ' + coming + ' coming back soon.' : 'Nothing due right now') +
-      listRow('#study/cond', 'exam', 'Conducive conditions', 'Real job photos. Spot what invites pests') +
-      (exams.indexOf('wdo') < 0 ? listRow('#study/wdo', 'bug', 'Termite training', 'Termites, wood damage and moisture. WDO 7B') : '') +
-      listRow('#game/suspended', 'tank', 'Keep It Suspended', 'Game. Who needs shaking, who doesn\'t.') +
-      listRow('#calls', 'truck', 'Field calls', 'Service calls, start to finish') +
-      listRow('#study/sops', 'exam', 'SOPs', 'Job checklists, general pest to bed bugs') +
-      listRow('#cards', 'cards', 'Flashcards', 'Tap to flip, sort what you know') +
-      listRow('#mock', 'exam', isVA() ? 'Mock exam' : 'Practice exam', isVA() ? 'Full practice run, 76% to pass' : 'General questions, not your state exam') +
-      listRow('#info', 'book', 'Exam info', isVA() ? 'Which test, how to sign up, what it costs' : 'Who to contact in ' + stateName()) +
-      listRow('#settings', 'theme', 'Settings', 'State, test date, track, your branch') +
-      '</nav>' + disclaimer() + '</div></div>';
+      (Auth.isManager() ? '<nav class="list" aria-label="Manager">' + listRow('#team', 'user', 'Team', 'Assign tasks and see everyone\'s progress') + '</nav>' : '') +
+      homeList('Practice',
+        listRow('#callbacks', 'back', 'Callbacks', due ? due + ' ' + (due === 1 ? 'miss' : 'misses') + ' due for another look' : coming ? 'Nothing due today. ' + coming + ' coming back soon.' : 'Nothing due right now') +
+        listRow('#mock', 'exam', isVA() ? 'Mock exam' : 'Practice exam', isVA() ? 'Full practice run, 76% to pass' : 'General questions, not your state exam') +
+        listRow('#cards', 'cards', 'Flashcards', 'Tap to flip, sort what you know') +
+        listRow('#game/suspended', 'tank', 'Keep It Suspended', 'Game. Who needs shaking, who doesn\'t.')) +
+      homeList('On the job',
+        listRow('#study/sops', 'exam', 'SOPs', 'Job checklists, general pest to bed bugs') +
+        listRow('#study/cond', 'exam', 'Conducive conditions', 'Real job photos. Spot what invites pests') +
+        listRow('#calls', 'truck', 'Field calls', 'Service calls, start to finish')) +
+      homeList('Learn more',
+        (exams.indexOf('wdo') < 0 ? listRow('#study/wdo', 'bug', 'Termite training', 'Termites, wood damage and moisture. WDO 7B') : '') +
+        (exams.indexOf('lawn') < 0 ? listRow('#study/lawn', 'book', 'Lawn & Ornamental', 'Its own test. Weeds, lime, fertilizer, overseeding') : '') +
+        listRow('#info', 'book', 'Exam info', isVA() ? 'Which test, how to sign up, what it costs' : 'Who to contact in ' + stateName()) +
+        listRow('#settings', 'theme', 'Settings', 'State, test date, track, your branch')) +
+      disclaimer() + '</div></div>';
     Tasks.home();
     $('#homeVid').addEventListener('click', playVideo);
   },
@@ -134,10 +150,10 @@ var VIEWS = {
       '<button class="pick__b" type="button" data-t="commercial"><b>Commercial Core + 7B</b><span>RT for a year or more, or equivalent. Core exam plus the WDO 7B category exam.</span></button>' +
       '<button class="pick__b" type="button" data-t="unsure"><b>Not sure</b><span>Show me how it works.</span></button></div>' +
       '<label class="checkrow"><input type="checkbox" id="pickLawn"' + (lawnOn() ? ' checked' : '') + '> Also studying for Lawn & Ornamental (categories 3A and 3B)</label><div id="pickFb" aria-live="polite"></div>' + disclaimer() + '</div>';
-    $('#pickLawn').addEventListener('change', function (e) { Store.set('lawnTest', e.target.checked); });
     $('#pick').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.pick__b') : null;
       if (!b) return;
+      Store.set('lawnTest', $('#pickLawn').checked);
       var t = b.getAttribute('data-t');
       if (t === 'unsure') {
         $('#pickFb').innerHTML = '<div class="gs__note">New techs take the RT exam first: 50 questions, 76% to pass. After a year as an RT, you can sit Commercial Core plus a category exam like 7B. Start with RT unless your manager says different.</div><button class="btn btn--go btn--wide mt3" id="pickRT" type="button">Start with RT</button>';
@@ -159,7 +175,7 @@ var VIEWS = {
       var el = $('#stops');
       if (STUDY_TAB === 'sops') { SOPs.list(el); return; }
       if (STUDY_TAB === 'cond') { Conditions.list(el); return; }
-      var intro = STUDY_TAB === 'lawn' ? (lawnOn() ? '' : '<div class="gs__note gs__note--call mb3"><b>Lawn & Ornamental is turned off.</b> Turn it on in Settings to get its readiness gauge, mock exam and drills.</div>') +
+      var intro = STUDY_TAB === 'lawn' ? (lawnOn() ? '' : '<div class="gs__note mb3"><b>This one is not on your Home page yet.</b> Everything here works now. Add it to get its readiness gauge and count it in your study plan.<br><button class="btn btn--sm mt3" id="lawnAdd" type="button">Add to Home</button></div>') +
         '<section class="ticket mb3"><div class="ticket__head"><span>Lawn & Ornamental test</span><span>' + (isVA() ? 'Categories 3A and 3B' : 'Category exam') + '</span></div><div class="ticket__body"><p>Weed control, lime, fertilizer, aeration, overseeding, and ornamental and turf pests. Work the stops, then take the mock exam.</p>' +
         '<p class="muted small mt2">' + (isVA() ? 'In Virginia, turf work for hire is category 3B and ornamentals are 3A; each is taken with the Core exam. Confirm with VDACS. ' : '') + 'Ninefold\'s lawn SOP is pending approval, so confirm products and rates with your manager.</p>' +
         '<div class="pair mt3"><a class="btn btn--go" href="#mock/lawn">Mock exam</a><a class="btn" href="#drill/lawn">Quick drill</a></div></div></section>' : '';
@@ -172,6 +188,7 @@ var VIEWS = {
         return '<a class="stop" href="#stop/' + m.exam + '/' + m.id + '"><span class="stop__no">' + (i + 1) + '</span><span class="stop__main"><span class="stop__title">' + esc(m.title) + '</span>' + Stops.pips(m.id) + '</span></a>';
       }).join('');
     }
+    $('#stops').addEventListener('click', function (e) { if (e.target.id === 'lawnAdd') { Store.set('lawnTest', true); paint(); } });
     $('.seg', view).addEventListener('click', function (e) { var t = e.target.getAttribute('data-t'); if (t) { STUDY_TAB = t; paint(); } });
     paint();
   },
@@ -502,7 +519,7 @@ function mockSizes(k) {
   return (c.sizes || [c.count]).filter(function (n, i) { return i === 0 || n <= have; });
 }
 function mockIntro(kind) {
-  if (mockKinds().indexOf(kind) < 0) return go('mock', true);
+  if (mockKinds().indexOf(kind) < 0 && kind !== 'lawn') return go('mock', true);
   var c = CONFIG.mock[kind], saved = Store.get('mock', null);
   if (saved && saved.kind === kind) return Quiz.mock(view, kind, saved);
   view.innerHTML = backLink('#mock', 'All practice runs') + pagehead(mockTitle(kind) + (isVA() ? ' mock' : ''), !isVA() ? (STATES[curState()].ready ? stateName() + ' rules plus general questions. A practice set, not the real exam. See Exam info for its length and pass mark.' : 'General questions only. This is not the ' + stateName() + ' exam, and its length and pass mark are not known here.') : c.official ? c.count + ' questions. Pass at ' + Math.ceil(c.count * CONFIG.passLine / 100) + '. Both numbers are official.' : 'Practice length. VDACS doesn\'t publish the question count for this exam.') +
