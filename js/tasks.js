@@ -60,7 +60,20 @@ var Tasks = (function () {
   }
   function status(t, p) { return dones[key(t.id, p.id)] ? 'done' : t.due && t.due < todayISO() ? 'late' : 'open'; }
   function forPerson(p) { return tasks.filter(function (t) { return appliesTo(t, p); }); }
-  function byDue(a, b) { return (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : a.created_at < b.created_at ? -1 : 1; }
+  /* A whole plan is saved in one go, so its tasks share a time. Same-day tasks then follow the plan's own order. */
+  var planPos = null;
+  function posOf(t) {
+    if (!planPos) {
+      planPos = {}; var i = 0;
+      ((NF.techPlan || {}).weeks || []).forEach(function (w) { w.items.forEach(function (it) { planPos[it[0] + '|' + (it[0] === 'bug' ? '' : it[1]) + '|' + ((it[2] || {}).min || '')] = i++; }); });
+    }
+    var k = planPos[t.kind + '|' + (t.kind === 'custom' ? t.title : t.kind === 'bug' ? '' : t.target) + '|' + (t.min_score || '')];
+    return k === undefined ? 999 : k;
+  }
+  function byDue(a, b) {
+    function cmp(x, y) { return x < y ? -1 : x > y ? 1 : 0; }
+    return cmp(a.due || '9', b.due || '9') || cmp(a.created_at, b.created_at) || posOf(a) - posOf(b) || cmp(a.id, b.id);
+  }
 
   /* ---- What a task points at ----
      Each state has its own Laws stop, so a Laws task opens the one for the tech's state. */
