@@ -3,6 +3,17 @@
 var Guide = (function () {
   var G = NF.guide, find = { pests: '', products: '' }, group = { pests: '', products: '' };
   var STATUS = { n: 'Native to Virginia', g: 'Some kinds are native to Virginia', i: 'Brought to Virginia from elsewhere', v: 'Brought here and invasive', u: 'Uncommon in Virginia' };
+  var PICS = NF.guidePics || {}, ORDER = NF.guidePicOrder || [];
+  /* Small list photo, cut from one shared image so the list loads fast. */
+  function thumb(id) {
+    var n = ORDER.indexOf(id); if (n < 0) return icon('bug');
+    return '<span class="gthumb" aria-hidden="true" style="background-position:' + (n % 12) * 100 / 11 + '% ' + Math.floor(n / 12) * 100 / 9 + '%"></span>';
+  }
+  function photo(p) {
+    var x = PICS[p[0]]; if (!x) return '<p class="muted small">No photo of this one yet.</p>';
+    return '<figure class="gphoto"><img src="' + (x.file || 'img/guide/' + p[0] + '.jpg') + '" alt="' + esc(p[1]) + '" width="' + x.w + '" height="' + x.h + '"><figcaption>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') +
+      (x.by ? '<small>Photo: <a href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(x.by) + '</a>, ' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.lic) + '</a>' : esc(x.lic)) + '. Resized.</small>' : '') + '</figcaption></figure>';
+  }
   function row(list, id) { return list.filter(function (x) { return x[0] === id; })[0]; }
   function tabs(on) {
     return '<nav class="seg seg--4" aria-label="Field guide">' + [['', 'Pests'], ['products', 'Products'], ['quiz', 'Quiz'], ['checklist', 'Checklist']].map(function (t) {
@@ -29,8 +40,9 @@ var Guide = (function () {
           return words.every(function (w) { return hay.indexOf(w) >= 0; });
         });
         n += hit.length;
-        return hit.length ? '<h2 class="sectitle mt4">' + esc(g[1]) + '</h2><nav class="list" aria-label="' + esc(g[1]) + '">' + hit.map(function (p) {
-          return listRow('#guide/' + (pests ? 'pest-' : 'product-') + p[0], pests ? 'bug' : 'tank', p[1], pests ? p[3].split('. ')[0].replace(/\.$/, '') : p[4]);
+        return hit.length ? '<h2 class="sectitle mt4">' + esc(g[1]) + '</h2><nav class="list' + (pests ? ' list--pics' : '') + '" aria-label="' + esc(g[1]) + '">' + hit.map(function (p) {
+          if (!pests) return listRow('#guide/product-' + p[0], 'tank', p[1], p[4]);
+          return '<a href="#guide/pest-' + p[0] + '">' + thumb(p[0]) + '<span><b>' + esc(p[1]) + '</b><small>' + esc(p[3].split('. ')[0].replace(/\.$/, '')) + '</small></span>' + icon('chev', 'chev') + '</a>';
         }).join('') + '</nav>' : '';
       }).join('');
       $('#gCount').textContent = n + (pests ? (n === 1 ? ' pest' : ' pests') : (n === 1 ? ' product' : ' products'));
@@ -44,7 +56,7 @@ var Guide = (function () {
   function pest(el, id) {
     var p = row(G.pests, id); if (!p) return go('guide', true);
     var g = row(G.groups, p[2]), sop = G.sops[id] || g[2];
-    el.innerHTML = backLink('#guide', 'All pests') + pagehead(p[1], g[1]) + '<div class="stack">' +
+    el.innerHTML = backLink('#guide', 'All pests') + pagehead(p[1], g[1]) + '<div class="stack">' + photo(p) +
       (sop ? '<div class="gs__note"><b>Ninefold has an SOP for this.</b> Follow the SOP and the label over this page.<br><a class="btn btn--sm mt3" href="#sop/' + sop + '">Open the SOP</a></div>' : '') +
       card('What it looks like', p[3]) + card('Where it lives', p[4]) + card('What to check', p[5]) + card('What to do', p[6]) + card('Avoid', p[7]) +
       (p[9].length ? '<section><h2 class="sectitle">Products to look into</h2><p class="muted small mb3">From the training manual, not checked against labels. Confirm this pest and place are on the label first.</p><div class="chips">' + p[9].map(function (x) { return '<a class="chip" href="#guide/product-' + x + '">' + esc(row(G.products, x)[1]) + '</a>'; }).join('') + '</div></section>' : '') +
