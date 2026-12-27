@@ -730,3 +730,6 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 /* ---- Progress toward a first readiness reading ---- */
 .gaugebar { display: block; height: 8px; width: 80%; max-width: 160px; margin: 4px auto 8px; border-radius: 4px; background: var(--rule-soft); overflow: hidden; }
 .gaugebar span { display: block; height: 100%; background: var(--red); border-radius: 4px; }
+
+/* ---- Field guide ---- */
+.seg--4 a { font-size: var(--t-body); padding-inline: 2px; }
