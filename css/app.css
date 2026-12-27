@@ -733,3 +733,12 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 
 /* ---- Field guide ---- */
 .seg--4 a { font-size: var(--t-body); padding-inline: 2px; }
+.list--pics a { grid-template-columns: 56px 1fr auto; }
+/* thumbs.jpg is one sheet, 12 across and 10 down */
+.gthumb { width: 56px; height: 56px; border-radius: 6px; background: var(--ticket-2) url("../Group 2/thumbs.jpg") 0 0 / 1200% 1000% no-repeat; }
+.gphoto { margin: 0; }
+.gphoto img { display: block; width: auto; height: auto; max-width: 100%; max-height: 420px; border-radius: var(--r); }
+.gphoto figcaption { margin-top: var(--s2); }
+.gphoto figcaption span { display: block; margin-bottom: 2px; }
+.gphoto small { font-size: var(--t-small); color: var(--ink-2); overflow-wrap: anywhere; }
+.gphoto small a { color: inherit; }
