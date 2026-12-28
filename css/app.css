@@ -742,3 +742,8 @@ body.is-big .ls__nav { width: 100%; max-width: 1200px; margin: 0 auto; }
 .gphoto figcaption span { display: block; margin-bottom: 2px; }
 .gphoto small { font-size: var(--t-small); color: var(--ink-2); overflow-wrap: anywhere; }
 .gphoto small a { color: inherit; }
+/* Fixed height so the answers do not jump when the photo loads */
+.gphoto.gquiz { height: 240px; margin-bottom: var(--s3); }
+@media (max-width: 600px) { .gphoto.gquiz { height: 200px; } }
+.gquiz img { max-height: 100%; }
+.gphoto.gquiz--sm { height: 130px; margin: var(--s2) 0; }
