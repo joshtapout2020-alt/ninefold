@@ -9,10 +9,16 @@ var Guide = (function () {
     var n = ORDER.indexOf(id); if (n < 0) return icon('bug');
     return '<span class="gthumb" aria-hidden="true" style="background-position:' + (n % 12) * 100 / 11 + '% ' + Math.floor(n / 12) * 100 / 9 + '%"></span>';
   }
+  function credit(x) {
+    return x.by ? '<small>Photo: <a href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(x.by) + '</a>, ' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.lic) + '</a>' : esc(x.lic)) + '. Resized.</small>' : '';
+  }
+  function img(p, alt) {
+    var x = PICS[p[0]];
+    return '<img src="' + (x.file || 'img/guide/' + p[0] + '.jpg') + '" alt="' + esc(alt) + '" width="' + x.w + '" height="' + x.h + '">';
+  }
   function photo(p) {
     var x = PICS[p[0]]; if (!x) return '<p class="muted small">No photo of this one yet.</p>';
-    return '<figure class="gphoto"><img src="' + (x.file || 'img/guide/' + p[0] + '.jpg') + '" alt="' + esc(p[1]) + '" width="' + x.w + '" height="' + x.h + '"><figcaption>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') +
-      (x.by ? '<small>Photo: <a href="' + esc(x.src) + '" target="_blank" rel="noopener">' + esc(x.by) + '</a>, ' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.lic) + '</a>' : esc(x.lic)) + '. Resized.</small>' : '') + '</figcaption></figure>';
+    return '<figure class="gphoto">' + img(p, p[1]) + '<figcaption>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + credit(x) + '</figcaption></figure>';
   }
   function row(list, id) { return list.filter(function (x) { return x[0] === id; })[0]; }
   function tabs(on) {
@@ -77,11 +83,13 @@ var Guide = (function () {
   }
 
   function quiz(el) {
-    var pool = G.pests.filter(function (p) { return p[10] !== 0; }), set = shuffle(pool).slice(0, 10), i = 0, right = 0;
+    var pool = G.pests.filter(function (p) { return p[10] !== 0 && PICS[p[0]]; }), set = shuffle(pool).slice(0, 10), i = 0, right = 0;
     function paint() {
       var q = set[i], same = shuffle(pool.filter(function (p) { return p !== q && p[2] === q[2]; })).slice(0, 1);
       var opts = shuffle([q].concat(same, shuffle(pool.filter(function (p) { return p[2] !== q[2]; })).slice(0, 3 - same.length)));
-      el.innerHTML = head('quiz', 'Read the description, pick the pest.') + '<article class="ticket"><div class="ticket__head"><span>Which pest is this?</span><span>' + (i + 1) + ' of ' + set.length + '</span></div><div class="ticket__body">' +
+      el.innerHTML = head('quiz', 'Look at the photo, read the clues, pick the pest.') + '<article class="ticket"><div class="ticket__head"><span>Which pest is this?</span><span>' + (i + 1) + ' of ' + set.length + '</span></div><div class="ticket__body">' +
+        /* The credit and caption can give the pest away, so they wait until it is answered. */
+        (PICS[q[0]] ? '<div class="gphoto gquiz mb3">' + img(q, 'Photo of the pest to name') + '</div>' : '') +
         '<p class="work__complaint">' + esc(q[3]) + '</p><p class="muted">Found in: ' + esc(q[4]) + '</p><ul class="choices mt3" id="gq">' + opts.map(function (o, n) {
           return '<li><button class="choice" type="button" data-p="' + o[0] + '"><span class="choice__k">' + 'ABCD'[n] + '</span><span>' + esc(o[1]) + '</span>' + icon('check') + '</button></li>';
         }).join('') + '</ul><div id="gf" aria-live="polite"></div></div></article>';
@@ -94,11 +102,11 @@ var Guide = (function () {
           else if (id === pick) { c.classList.add('is-miss'); $('use', c).setAttribute('href', '#i-x'); }
           else c.classList.add('is-dim');
         });
-        $('#gf').innerHTML = '<div class="gs__note mt3 ' + (good ? 'gs__note--good"><b>Right.</b> ' : 'gs__note--call"><b>Not this one.</b> The answer is <b>' + esc(q[1]) + '</b>. You picked ' + esc(o[1]) + '. Here is how that one looks: ' + esc(o[3]) + ' ') +
-          '<br><b>On the job:</b> ' + esc(q[5]) + '</div><button class="btn btn--go btn--wide mt3" id="gNext" type="button">' + (i + 1 < set.length ? 'Next' : 'See your score') + '</button>';
+        $('#gf').innerHTML = '<div class="gs__note mt3 ' + (good ? 'gs__note--good"><b>Right.</b> ' : 'gs__note--call"><b>Not this one.</b> The answer is <b>' + esc(q[1]) + '</b>. You picked ' + esc(o[1]) + '. Here is how that one looks: ' + esc(o[3]) + (PICS[pick] ? '<div class="gphoto gquiz gquiz--sm mt3">' + img(o, o[1]) + '</div>' + '<div class="gphoto">' + credit(PICS[pick]) + '</div>' : '')) +
+          '<br><b>On the job:</b> ' + esc(q[5]) + (PICS[q[0]] ? '<div class="gphoto mt3">' + (PICS[q[0]].note ? '<span>' + esc(PICS[q[0]].note) + '</span><br>' : '') + credit(PICS[q[0]]).replace('Photo:', 'Top photo:') + '</div>' : '') + '</div><button class="btn btn--go btn--wide mt3" id="gNext" type="button">' + (i + 1 < set.length ? 'Next' : 'See your score') + '</button>';
         $('#gNext').addEventListener('click', function () {
           i++; if (i < set.length) { paint(); window.scrollTo(0, 0); return; }
-          el.innerHTML = head('quiz', 'Read the description, pick the pest.') + '<div class="stack"><h2>' + right + ' of ' + set.length + ' right</h2><p class="muted">This is practice. It does not change your readiness score.</p><button class="btn btn--go btn--wide" id="gAgain" type="button">Go again</button></div>';
+          el.innerHTML = head('quiz', 'Look at the photo, read the clues, pick the pest.') + '<div class="stack"><h2>' + right + ' of ' + set.length + ' right</h2><p class="muted">This is practice. It does not change your readiness score.</p><button class="btn btn--go btn--wide" id="gAgain" type="button">Go again</button></div>';
           $('#gAgain').addEventListener('click', function () { quiz(el); });
         });
       });
